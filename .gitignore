@@ -32,3 +32,8 @@ __pycache__/
 # Robot photos that no document links (L1 and L14 are kept)
 /docs/images/robot_real/L[2-9].png
 /docs/images/robot_real/L1[0-3].png
+
+# Robot renders (transparent background) that are uploaded
+!/docs/images/robot_real/L5.png
+!/docs/images/robot_real/L7.png
+!/docs/images/robot_real/L8.png
