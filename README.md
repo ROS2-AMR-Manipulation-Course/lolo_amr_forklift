@@ -20,6 +20,14 @@
 
 > **Simulation only.** Nothing has run on hardware, all values are provisional, and nothing here is a certified safety function.
 
+## The robot
+
+| Fork end | Drive end | Fork end, other side |
+|---|---|---|
+| ![LOLO seen from the fork end](docs/images/readme/render_L5.png) | ![LOLO seen from the drive end](docs/images/readme/render_L7.png) | ![LOLO seen from the fork end, other side](docs/images/readme/render_L8.png) |
+
+*3D renders of the forklift.*
+
 ## It does things
 
 | Mapping | Navigation |
