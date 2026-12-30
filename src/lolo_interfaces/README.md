@@ -1,13 +1,37 @@
 # lolo_interfaces
 
-Custom ROS 2 interfaces for LOLO (Step 07 Phase 4). Standard interfaces are used wherever they exist
-(`TwistStamped`, `SingleJointPosition`, `Trigger`); only what is missing is defined here.
+*Custom messages, services and actions.*
 
-| Interface | Used by |
+[← Main README](../../README.md) · [Task manager](../../docs/12_TASK_MANAGER.md) · [Docking](../../docs/10_DOCKING.md)
+
+<p align="center">
+  <img src="../../docs/images/readme/task_carry.jpg" alt="Forklift carrying a pallet" width="85%">
+  <br><em>These interfaces connect docking, lifting and missions</em>
+</p>
+
+## Build
+
+```bash
+colcon build --symlink-install --packages-up-to lolo_interfaces
+source install/setup.bash
+```
+
+## Interfaces
+
+| Interface | Used for |
 |---|---|
-| `action/SetLiftHeight` | Lift supervisor (`lolo_controller`): move the forks to a height above the floor |
-| `msg/SafetyState` | Published by `lolo_safety` on `/lolo_safety/state` |
-| `msg/LiftStatus` | Published by the lift supervisor on `/lift_supervisor/status` |
+| `action/DockPallet` | Pick or drop one pallet |
+| `action/ChargeDock` | Drive to and dock at a charger |
+| `action/SetLiftHeight` | Move the forks to a height |
+| `msg/ArucoMarkers` | Detected markers |
+| `msg/LiftStatus` | Lift supervisor state |
+| `msg/MissionStatus` | Task manager state |
+| `msg/SafetyState` | Motion gate state |
+| `msg/TaskSpec` | One task in a mission |
+| `msg/TeleopCommand` | Driver intent from keyboard or PS4 |
+| `srv/SubmitMission` | Queue a mission |
+| `srv/ControlMission` | Cancel, reset or confirm the load |
 
-Values such as the 0.045 m fork offset and the 0.045 to 2.045 m range are PROVISIONAL (see
-`docs/04_ROS2_CONTROL.md`). These interfaces are **not safety functions**.
+```bash
+ros2 interface show lolo_interfaces/action/DockPallet
+```

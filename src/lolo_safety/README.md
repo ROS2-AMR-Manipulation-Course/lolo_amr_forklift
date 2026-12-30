@@ -1,30 +1,39 @@
 # lolo_safety
 
-Application-level motion safety for LOLO (Step 07 Phase 4). **Not a certified safety function.**
-It does not replace the hardware emergency stop, brake or rated safety devices, and it does not
-depend on the web application or any network service. Design: `docs/04_ROS2_CONTROL.md`.
+*Software motion gate between drive commands and the controller.*
 
-## motion_gate
+[← Main README](../../README.md) · [ROS 2 control](../../docs/04_ROS2_CONTROL.md)
 
-```
-your node -> /lolo_safety/cmd_vel_in (TwistStamped) -> motion_gate -> /tricycle_controller/cmd_vel
-```
+<p align="center">
+  <img src="../../docs/images/gazebo/robot_lidar_left_right.png" alt="Simulated forklift" width="85%">
+  <br><em>The simulated forklift behind the gate</em>
+</p>
 
-| Rule | Behaviour |
-|---|---|
-| Not allowed (sends zero) | Stop state unknown or older than 1 s (counts as ACTIVE), stop active, reset required, or input older than 0.5 s |
-| After a stop | Stays blocked after release until a deliberate `ros2 service call /lolo_safety/reset std_srvs/srv/Trigger`. Refused while the stop is active or the state is not valid |
-| Never | The gate only reads the signal. It never writes or clears it |
-| Output | `/lolo_safety/state` (`lolo_interfaces/msg/SafetyState`, latched) |
+**Not a certified safety function.** It does not replace a hardware emergency stop, brake or rated safety devices.
 
-Sources: `mock` (gpio `safety/estop_active` of the mock hardware) and `sim` (the **SIMULATED**
-`sim_estop` node, test only). `hardware` does not exist: the real signal, wiring and reset rules
-are UNKNOWN. Without the optional remap (see `lolo_gazebo` `safety_gate:=true`) the drive
-controller can still be commanded directly, so the gate can be bypassed.
+## Build
 
 ```bash
-ros2 launch lolo_safety motion_gate.launch.py estop_source:=mock                  # with mock hardware
-ros2 launch lolo_safety motion_gate.launch.py estop_source:=sim sim_estop:=true use_sim_time:=true
+colcon build --symlink-install --packages-up-to lolo_safety
+source install/setup.bash
 ```
 
-`test/motion_gate_check.py [--sim]` checks it (mock: `mock.launch.py estop_test:=true`).
+## Run
+
+```bash
+ros2 launch lolo_gazebo robot_sim.launch.py safety_gate:=true
+```
+
+```text
+command -> /lolo_safety/cmd_vel_in -> motion_gate -> drive controller
+```
+
+Trigger the **simulated** stop, release it, then reset:
+
+```bash
+ros2 service call /lolo_safety/sim_estop/set std_srvs/srv/SetBool "{data: true}"
+ros2 service call /lolo_safety/sim_estop/set std_srvs/srv/SetBool "{data: false}"
+ros2 service call /lolo_safety/reset std_srvs/srv/Trigger
+```
+
+The gate sends zero when the stop state is unknown or old, when a stop is active, until it is reset, or when the input is older than 0.5 s. Its state is on `/lolo_safety/state`. There is no hardware stop source. Without the launch remap the drive controller can be commanded directly, bypassing the gate.
