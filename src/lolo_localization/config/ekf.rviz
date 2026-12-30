@@ -1,0 +1,90 @@
+# RViz view for the EKF (Step 09). Single robot, Fixed Frame odom.
+#   green arrows = /odom                      (EKF output, ekf_filter_node)
+#   red arrows   = /tricycle_controller/odom  (raw wheel odometry)
+# Start:  rviz2 -d $(ros2 pkg prefix lolo_localization)/share/lolo_localization/config/ekf.rviz \
+#           --ros-args -p use_sim_time:=true
+# Multi-robot: change Fixed Frame to <robot_id>/odom, the two odometry topics to /<robot_id>/...,
+# the TF display topic to /<robot_id>/tf and the RobotModel topic to /<robot_id>/robot_description.
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Time
+    Name: Time
+Visualization Manager:
+  Global Options:
+    Fixed Frame: odom
+    Background Color: 48; 48; 48
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 30
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Enabled: true
+      Description Topic:
+        Value: /robot_description
+        Depth: 1
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Names: false
+      Show Axes: true
+      Marker Scale: 0.5
+    - Class: rviz_default_plugins/Odometry
+      Name: EKF odometry (/odom)
+      Enabled: true
+      Topic:
+        Value: /odom
+        Depth: 5
+        Reliability Policy: Reliable
+      Keep: 200
+      Shape:
+        Value: Arrow
+        Color: 0; 255; 0
+        Alpha: 1
+        Head Length: 0.15
+        Head Radius: 0.05
+        Shaft Length: 0.25
+        Shaft Radius: 0.02
+      Position Tolerance: 0.05
+      Angle Tolerance: 0.1
+      Covariance:
+        Value: false
+    - Class: rviz_default_plugins/Odometry
+      Name: Raw wheel odometry (/tricycle_controller/odom)
+      Enabled: true
+      Topic:
+        Value: /tricycle_controller/odom
+        Depth: 5
+        Reliability Policy: Reliable
+      Keep: 200
+      Shape:
+        Value: Arrow
+        Color: 255; 40; 40
+        Alpha: 1
+        Head Length: 0.15
+        Head Radius: 0.05
+        Shaft Length: 0.25
+        Shaft Radius: 0.02
+      Position Tolerance: 0.05
+      Angle Tolerance: 0.1
+      Covariance:
+        Value: false
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Target Frame: base_footprint
+      Distance: 8
+      Pitch: 0.9
+      Yaw: 3.14
+Window Geometry:
+  Width: 1400
+  Height: 900

@@ -1,0 +1,39 @@
+# SIMULATION ONLY. Second docking server: the robot drives NOSE-FIRST into the charging station (charger at the
+# robot front). dock_backwards is one setting for a whole server, so this cannot share docking_server.yaml
+# (pallet docks reverse). There is no front camera, so the dock is a MAP pose, not a marker.
+# Contact is reported by scripts/sim_charger.py from the map pose. Provisional values, NOT TESTED.
+/**/docking_server_front:
+  ros__parameters:
+    use_sim_time: true
+    controller_frequency: 20.0
+    initial_perception_timeout: 5.0
+    dock_approach_timeout: 30.0
+    max_retries: 0
+    base_frame: base_footprint
+    fixed_frame: odom
+    dock_backwards: false           # drives forward in; the undock REVERSES out (no rear obstacle sensing)
+    enable_stamped_cmd_vel: true
+
+    dock_plugins: ["charging_front"]
+    charging_front:
+      plugin: "opennav_docking::SimpleChargingDock"
+      use_battery_status: true
+      charging_threshold: 0.5       # A
+      use_stall_detection: false
+      use_external_detection_pose: false
+      filter_coef: 0.1
+      docking_threshold: 0.03
+      staging_x_offset: -1.25       # staging pose this far before the dock pose
+      staging_yaw_offset: 0.0       # facing the station
+    wait_charge_timeout: 10.0       # s
+
+    controller:
+      k_phi: 6.0
+      k_delta: 2.0
+      beta: 0.4
+      lambda: 2.0
+      v_linear_min: 0.05
+      v_linear_max: 0.10
+      v_angular_max: 0.4
+      slowdown_radius: 0.25
+      use_collision_detection: false

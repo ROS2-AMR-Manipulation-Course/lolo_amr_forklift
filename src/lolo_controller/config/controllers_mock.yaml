@@ -1,0 +1,28 @@
+# MOCK overlay (Step 07 Phase 1). Load AFTER controllers.yaml. System time, no Gazebo.
+# MOCK hardware only echoes commands; it does not represent real hardware.
+controller_manager:
+  ros__parameters:
+    use_sim_time: false
+    # TEST ONLY (mock.launch.py estop_test:=true): sets the MOCK emergency-stop state.
+    # Real hardware has no such command: the stop is a read-only hardware function.
+    estop_test_controller:
+      type: gpio_controllers/GpioCommandController
+
+tricycle_controller:
+  ros__parameters:
+    use_sim_time: false
+
+fork_controller:
+  ros__parameters:
+    use_sim_time: false
+
+estop_test_controller:
+  ros__parameters:
+    use_sim_time: false
+    gpios: [safety]
+    command_interfaces:
+      safety:
+        interfaces: [estop_active]
+    state_interfaces:
+      safety:
+        interfaces: [estop_active]

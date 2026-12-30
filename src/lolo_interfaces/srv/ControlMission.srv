@@ -1,0 +1,10 @@
+# Operator commands to the task manager (docs/12_TASK_MANAGER.md).
+uint8 CANCEL=1            # cancel mission_id (running or queued)
+uint8 RESET_HOLD=2        # leave HOLD; refused while the load is UNKNOWN
+uint8 CONFIRM_EMPTY=3     # the operator has looked: nothing on the forks. Refused while a mission runs
+uint8 CONFIRM_LOADED=4    # the operator has looked: a pallet is on the forks. Refused while a mission runs
+uint8 command
+string mission_id         # CANCEL only
+---
+bool success
+string message

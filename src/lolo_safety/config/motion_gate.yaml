@@ -1,0 +1,12 @@
+# Motion gate (Step 07 Phase 4). Values are ESTIMATED / PROVISIONAL. Not a safety function.
+# '/**' = any namespace: one file serves /motion_gate and /<robot_id>/motion_gate
+/**:
+  ros__parameters:
+    estop_source: mock            # mock | sim ('hardware' does not exist: signal UNKNOWN)
+    estop_state_timeout: 1.0      # s: unknown or stale counts as ACTIVE
+    input_timeout: 0.5            # s: older input commands give zero
+    output_rate: 50.0             # Hz
+    input_topic: lolo_safety/cmd_vel_in      # relative: resolved in the node namespace
+    output_topic: tricycle_controller/cmd_vel
+    estop_joint: safety
+    estop_interface: estop_active

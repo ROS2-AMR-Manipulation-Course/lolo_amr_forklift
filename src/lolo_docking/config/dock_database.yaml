@@ -1,0 +1,316 @@
+# Docks, in the MAP frame. Two groups:
+#   1. lolo_warehouse_v2.sdf  (map = world: the map origin is the spawn pose = home in front of charger 1)
+#   2. lolo_warehouse_dev.sdf (older world, kept so that its tests and runs still work; map = world + (9.75, 6.75))
+# Charger 1 is at home in both worlds, so its entry (end of file) is the same for both.
+# pose [x, y, yaw]: estimate of where base_footprint stops; yaw points INTO the pallet. The camera marker
+# replaces this estimate during docking. id = pallet number (ArUco marker id % 30; the pallet carries
+# n, n + 30, n + 60, docs/09_PERCEPTION.md section 8).
+# lift = fork height (tine top above the floor, m) after the forks are inserted (read by docking_manager,
+# not by the docking server). 0.15 m: the pallet underside is at 0.100 m, so the pallet rises about 50 mm.
+docks:
+  # ============ lolo_warehouse_v2.sdf: ALL VALUES ESTIMATED from the world file, NOT TESTED ============
+  # Pick pose = pallet centre - 2.06 m along the approach direction (0.6 m half pallet + 1.46 m base_footprint to
+  # pallet face, as pallet_8). reference = the pallet centre in the map [x, y, direction into the pallet].
+  # Drop pose = slot centre - 0.905 m along the direction (the carried pallet centre is 0.905 m behind base_footprint).
+  # The v2 drops have no id: the placement check is off (drop_check_placement: false in docking_manager.yaml). To switch
+  # it on, add id: "<number of the carried pallet>" to the drop and set the parameter to true.
+  # Rack level 1 (beam top 1.40 m) has pick entries with beam_height: the forks are raised to beam + 0.065 m before
+  # docking and lowered to lift - beam_height after the pull-out (docs/10_DOCKING.md section 13). lift is then the
+  # absolute tine top after lifting (beam + 0.15). Rack level 2 (beam 2.70 m) is out of range: the lift reaches 2.045 m.
+
+  # --- Pick: floor pallets on the inbound spots (approach from the west, aisle side) ---
+  pick_IN1:                 # pallet 0 on spot IN1, approached from the west
+    type: pallet_dock
+    frame: map
+    pose: [34.83, 14.3, 0.0]
+    id: "0"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [36.89, 14.3, 0.0]
+  pick_IN2:                 # pallet 1 on spot IN2, approached from the west
+    type: pallet_dock
+    frame: map
+    pose: [34.83, 12.4, 0.0]
+    id: "1"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [36.89, 12.4, 0.0]
+  pick_IN3:                 # pallet 2 on spot IN3, approached from the west
+    type: pallet_dock
+    frame: map
+    pose: [34.83, 10.5, 0.0]
+    id: "2"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [36.89, 10.5, 0.0]
+  pick_IN4:                 # pallet 3 on spot IN4, approached from the west
+    type: pallet_dock
+    frame: map
+    pose: [34.83, 8.6, 0.0]
+    id: "3"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [36.89, 8.6, 0.0]
+
+  # --- Pick: floor pallets on the staging spots (approach from the east: the west wall is 1.2 m behind them) ---
+  pick_S1:                 # pallet 4 on spot S1, approached from the east
+    type: pallet_dock
+    frame: map
+    pose: [2.15, 13.8, 3.14159]
+    id: "4"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [0.09, 13.8, 3.14159]
+  pick_S2:                 # pallet 5 on spot S2, approached from the east
+    type: pallet_dock
+    frame: map
+    pose: [2.15, 11.6, 3.14159]
+    id: "5"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [0.09, 11.6, 3.14159]
+  pick_S3:                 # pallet 6 on spot S3, approached from the east
+    type: pallet_dock
+    frame: map
+    pose: [2.15, 9.4, 3.14159]
+    id: "6"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [0.09, 9.4, 3.14159]
+
+  # --- Pick: rack pallets at floor level (rows 1 and 3 from the south, rows 2 and 4 from the north, in the aisles) ---
+  pick_A11W_L0:                 # pallet 10, row 1, from the south aisle
+    type: pallet_dock
+    frame: map
+    pose: [10.535, 9.24, 1.5708]
+    id: "10"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [10.535, 11.3, 1.5708]
+  pick_A22W_L0:                 # pallet 13, row 2, from the north aisle
+    type: pallet_dock
+    frame: map
+    pose: [13.095, 7.66, -1.5708]
+    id: "13"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [13.095, 5.6, -1.5708]
+  pick_A42E_L0:                 # pallet 16, row 4, from the north aisle
+    type: pallet_dock
+    frame: map
+    pose: [14.295, 0.76, -1.5708]
+    id: "16"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [14.295, -1.3, -1.5708]
+  pick_B11E_L0:                 # pallet 17, row 1, from the south aisle
+    type: pallet_dock
+    frame: map
+    pose: [23.485, 9.24, 1.5708]
+    id: "17"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [23.485, 11.3, 1.5708]
+  pick_B31W_L0:                 # pallet 20, row 3, from the south aisle
+    type: pallet_dock
+    frame: map
+    pose: [22.285, 2.34, 1.5708]
+    id: "20"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [22.285, 4.4, 1.5708]
+  pick_B42E_L0:                 # pallet 23, row 4, from the north aisle
+    type: pallet_dock
+    frame: map
+    pose: [26.045, 0.76, -1.5708]
+    id: "23"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    reference: [26.045, -1.3, -1.5708]
+
+  # --- Pick: rack pallets at LEVEL 1 (beam 1.40 m); same approach as level 0. NOT TESTED, forks at 1.465 m to enter ---
+  pick_A12E_L1:                 # pallet 11, row 1, from the south aisle
+    type: pallet_dock
+    frame: map
+    pose: [14.295, 9.24, 1.5708]
+    id: "11"
+    beam_height: 1.40       # beam top above the floor: the forks are raised to 1.465 m before docking
+    lift: 1.55              # SIMULATION value: beam 1.40 + 0.15
+    reference: [14.295, 11.3, 1.5708]
+  pick_A21E_L1:                 # pallet 12, row 2, from the north aisle
+    type: pallet_dock
+    frame: map
+    pose: [11.735, 7.66, -1.5708]
+    id: "12"
+    beam_height: 1.40
+    lift: 1.55
+    reference: [11.735, 5.6, -1.5708]
+  pick_A41W_L1:                 # pallet 15, row 4, from the north aisle
+    type: pallet_dock
+    frame: map
+    pose: [10.535, 0.76, -1.5708]
+    id: "15"
+    beam_height: 1.40
+    lift: 1.55
+    reference: [10.535, -1.3, -1.5708]
+  pick_B22E_L1:                 # pallet 19, row 2, from the north aisle
+    type: pallet_dock
+    frame: map
+    pose: [26.045, 7.66, -1.5708]
+    id: "19"
+    beam_height: 1.40
+    lift: 1.55
+    reference: [26.045, 5.6, -1.5708]
+  pick_B32W_L1:                 # pallet 21, row 3, from the south aisle
+    type: pallet_dock
+    frame: map
+    pose: [24.845, 2.34, 1.5708]
+    id: "21"
+    beam_height: 1.40
+    lift: 1.55
+    reference: [24.845, 4.4, 1.5708]
+
+  # --- Drop: rack row 4, floor level, empty slots, approached from the north aisle ---
+  drop_rack_A41W:                 # rack A row 4, slot 1W, floor level
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [10.535, -0.395, -1.5708]
+    slot: [10.535, -1.3, -1.5708]
+    lift: 0.045
+  drop_rack_A41E:                 # rack A row 4, slot 1E, floor level
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [11.735, -0.395, -1.5708]
+    slot: [11.735, -1.3, -1.5708]
+    lift: 0.045
+  drop_rack_B41W:                 # rack B row 4, slot 1W, floor level
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [22.285, -0.395, -1.5708]
+    slot: [22.285, -1.3, -1.5708]
+    lift: 0.045
+  drop_rack_B41E:                 # rack B row 4, slot 1E, floor level
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [23.485, -0.395, -1.5708]
+    slot: [23.485, -1.3, -1.5708]
+    lift: 0.045
+
+  # --- Drop: rack row 4, LEVEL 1 (beam 1.40 m), empty slots, approached from the north aisle ---
+  # Same poses as the floor drops of row 4. beam_height makes the workflow raise the pallet to beam + 0.15 m before
+  # docking, set it down, drive out, and lower the forks to 0.045 m (docs/10_DOCKING.md section 16). ESTIMATED, NOT
+  # TESTED. Slot A41W level 1 holds pallet 15 and is not listed.
+  drop_rack_A41E_L1:                 # rack A row 4, slot 1E, level 1
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [11.735, -0.395, -1.5708]
+    slot: [11.735, -1.3, -1.5708]
+    beam_height: 1.40       # beam top above the floor: the pallet is carried at 1.55 m, set down on the beam
+    lift: 1.465             # tine top after the pallet is set down (beam + 0.065); the forks then leave and go down
+  drop_rack_B41W_L1:                 # rack B row 4, slot 1W, level 1
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [22.285, -0.395, -1.5708]
+    slot: [22.285, -1.3, -1.5708]
+    beam_height: 1.40       # beam top above the floor: the pallet is carried at 1.55 m, set down on the beam
+    lift: 1.465             # tine top after the pallet is set down (beam + 0.065); the forks then leave and go down
+  drop_rack_B41E_L1:                 # rack B row 4, slot 1E, level 1 (level 2 above holds pallet 22)
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [23.485, -0.395, -1.5708]
+    slot: [23.485, -1.3, -1.5708]
+    beam_height: 1.40       # beam top above the floor: the pallet is carried at 1.55 m, set down on the beam
+    lift: 1.465             # tine top after the pallet is set down (beam + 0.065); the forks then leave and go down
+
+  # --- Drop: outbound spots (approach from the west) ---
+  drop_OUT1:                 # outbound spot OUT1
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [35.985, 0.4, 0.0]
+    slot: [36.89, 0.4, 0.0]
+    lift: 0.045
+  drop_OUT2:                 # outbound spot OUT2
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [35.985, -1.5, 0.0]
+    slot: [36.89, -1.5, 0.0]
+    lift: 0.045
+  drop_OUT3:                 # outbound spot OUT3
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [35.985, -3.4, 0.0]
+    slot: [36.89, -3.4, 0.0]
+    lift: 0.045
+  drop_OUT4:                 # outbound spot OUT4
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [35.985, -5.3, 0.0]
+    slot: [36.89, -5.3, 0.0]
+    lift: 0.045
+
+  # ============ lolo_warehouse_dev.sdf (older world; unchanged) ============
+  pallet_8:                 # dock_out_DO1, empty pallet, approached from the west
+    type: pallet_dock
+    frame: map
+    pose: [17.69, 5.75, 0.0]
+    id: "8"
+    lift: 0.15              # SIMULATION value, not a hardware value
+    # reference = SURVEYED pallet centre [x, y, yaw] in the map: the pick corrects the localisation from it.
+    # Remove this key if the pallet can stand anywhere else (the correction would then be wrong).
+    reference: [19.75, 5.75, 0.0]
+  # Drop-off (stage D6): put the carried pallet down at a slot by MAP position (no marker in the slot).
+  # operation: drop -> docking_manager runs gate, dock, lower, exit, check. pose = where base_footprint
+  # stops (slot centre 0.905 m in front of it, pallet 1.2 m long); slot = pallet centre [x, y, yaw] for the
+  # placement check; id = the id of the pallet that is carried (its markers are used for the check);
+  # lift = fork height to lower to (tine top above the floor; 0.045 = forks down).
+  # SIMULATION values: the slot is where pallet 8 stood.
+  drop_slot_1:
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [18.845, 5.75, 0.0]
+    slot: [19.75, 5.75, 0.0]
+    id: "8"
+    lift: 0.045
+  drop_slot_2:              # 4 m north of pallet 8 (world 10, 3); simulation value
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [18.845, 9.75, 0.0]
+    slot: [19.75, 9.75, 0.0]
+    id: "8"
+    lift: 0.045
+
+  # Rack B4, west position, FLOOR level (empty in lolo_warehouse_dev.sdf). Approached from the south aisle.
+  # Slot = rack_slot('B', 4, 'W') of generate_warehouse.py: world (1.28, 3.6) = map (11.03, 10.35).
+  # Staging pose (1.25 m before pose): x 11.03, y 8.195, robot heading -90 deg. SIMULATION values, NOT TESTED.
+  drop_rack_B4W:
+    type: map_drop
+    operation: drop
+    frame: map
+    pose: [11.03, 9.445, 1.5708]
+    slot: [11.03, 10.35, 1.5708]
+    id: "8"
+    lift: 0.045
+
+  # ============ Charging stations: NOSE-FIRST ONLY (the machine has the charger at the front) ============
+  # The tail-first docks `charging_station` and `charging_station_2` (marker 9) were removed on 2026-12-17.
+  # No lift: key on purpose, so that /dock_pallet refuses these docks and never inserts the forks into them.
+  # Charger 1 is at home in both worlds, so charging_station_front is valid for both.
+  # Charging station, NOSE-FIRST (charger at the robot front). SIMULATION ONLY, used by docking_server_front
+  # (action /dock_robot_front); the other server has no plugin for this type and refuses it (error 902), and
+  # docking_server_front refuses every other dock in this file the same way.
+  # Station post face: map x = -1.41. Robot front 1.16 m before base_footprint (ESTIMATED; real charger contact
+  # position TBD), 0.10 m gap: base_footprint stops at x = -0.15. Staging pose: x 1.10, y 0.0, heading 180 deg.
+  # The same numbers are FRONT_POSE in scripts/sim_charger.py; test_sim_charger.py checks that they match.
+  charging_station_front:
+    type: charging_front
+    frame: map
+    pose: [-0.15, 0.0, 3.14159]
+
+  # Charger 2 (lolo_warehouse_v2.sdf only): the same layout as charger 1, shifted by -3.2 m in y (the station
+  # model of charger 2 is at map (-1.46, -3.2)). ESTIMATED, NOT TESTED.
+  # NOTE: scripts/sim_charger.py knows only the charger 1 pose, so the SIMULATED charging signal is not given here
+  # until that pose becomes a parameter (docs/13_WAREHOUSE_V2.md, stage W3).
+  charging_station_2_front:
+    type: charging_front
+    frame: map
+    pose: [-0.15, -3.2, 3.14159]

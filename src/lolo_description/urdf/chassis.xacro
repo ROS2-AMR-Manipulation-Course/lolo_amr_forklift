@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<!--
+  base_footprint and base_link (chassis, outer mast, cylinder barrels,
+  covers, tiller). No inertial data: mass properties are TBD.
+
+  Collision extents are in the CAD frame (= base_link frame), metres,
+  measured from the Body STL [D]. They are simplified envelopes; thin
+  parts and small fittings are not covered.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <link name="base_footprint"/>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${ground_offset}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <xacro:sim_inertial name="base_link"/>
+    <!-- Solid: coloured mesh. See-through (chassis_alpha < 1): one-colour CAD mesh -->
+    <xacro:if value="${chassis_alpha >= 1.0}">
+      <xacro:colour_visual file="chassis.dae"/>
+    </xacro:if>
+    <xacro:unless value="${chassis_alpha >= 1.0}">
+      <xacro:cad_visual file="Body_702.229Kg.stl" material="chassis_black"/>
+    </xacro:unless>
+
+    <!-- AI Farm logo on both side walls (flat CAD wall at |y| = 0.408; plate 2 mm outside it).
+         Appearance only: no collision or inertia. Position and size are chosen values -->
+    <visual>
+      <origin xyz="0.50 0.410 0.625" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/visual/logo_plate.dae"/></geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.50 -0.410 0.625" rpy="0 0 ${pi}"/>
+      <geometry><mesh filename="${mesh_dir}/visual/logo_plate.dae"/></geometry>
+    </visual>
+
+    <!-- Enclosure. Mesh walls start at z = 0.100; the box starts at 0.104 so it
+         does not cut into the top of the drive wheel (z = 0.10365).
+         Rounded drive-end corners are approximated in steps -->
+    <xacro:box_extents name="enclosure" x0="0.120" x1="0.940" y0="-0.408" y1="0.408" z0="0.104" z1="0.780"/>
+    <xacro:box_extents name="enclosure_end_1" x0="0.940" x1="1.000" y0="-0.366" y1="0.366" z0="0.104" z1="0.780"/>
+    <xacro:box_extents name="enclosure_end_2" x0="1.000" x1="1.036" y0="-0.318" y1="0.318" z0="0.104" z1="0.780"/>
+    <xacro:box_extents name="enclosure_end_3" x0="1.036" x1="1.055" y0="-0.250" y1="0.250" z0="0.104" z1="0.780"/>
+    <xacro:box_extents name="top_cover" x0="0.171" x1="0.985" y0="-0.4156" y1="0.4156" z0="0.780" z1="0.850"/>
+    <xacro:box_extents name="tiller_base" x0="0.640" x1="0.865" y0="-0.329" y1="0.368" z0="0.850" z1="0.885"/>
+    <xacro:box_extents name="tiller" x0="0.675" x1="0.865" y0="-0.2125" y1="0.2125" z0="0.885" z1="1.424"/>
+    <!-- Local side protrusions beyond the enclosure walls -->
+    <xacro:box_pair name="side_fittings_upper" x0="0.130" x1="0.727" y0="0.408" y1="0.4435" z0="0.427" z1="0.661"/>
+    <xacro:box_pair name="side_fittings_mid" x0="0.600" x1="0.861" y0="0.408" y1="0.450" z0="0.114" z1="0.178"/>
+    <xacro:box_pair name="side_fittings_rear" x0="0.116" x1="0.200" y0="0.408" y1="0.450" z0="0.114" z1="0.200"/>
+
+    <xacro:box_pair name="front_wall_plate" x0="0.020" x1="0.120" y0="0.399" y1="0.408" z0="0.102" z1="0.8114"/>
+
+    <!-- Low structure -->
+    <xacro:box_pair name="side_beam" x0="0.116" x1="0.915" y0="0.2725" y1="0.450" z0="-0.0134" z1="0.114"/>
+    <!-- Drive-end skirt, stepped to stay inside the contact edge, which has its
+         own collision shapes in safety_bumper_link -->
+    <xacro:box_pair name="skirt_side" x0="0.915" x1="0.940" y0="0.250" y1="0.403" z0="-0.0383" z1="0.100"/>
+    <xacro:box_pair name="skirt_corner_1" x0="0.940" x1="1.000" y0="0.250" y1="0.366" z0="-0.0383" z1="0.100"/>
+    <xacro:box_pair name="skirt_corner_2" x0="1.000" x1="1.036" y0="0.250" y1="0.318" z0="-0.0383" z1="0.100"/>
+    <xacro:box_extents name="skirt_middle" x0="1.000" x1="1.055" y0="-0.250" y1="0.250" z0="-0.0383" z1="0.100"/>
+    <xacro:box_extents name="end_plate" x0="1.055" x1="1.066" y0="-0.092" y1="0.092" z0="0.0098" z1="0.0965"/>
+    <xacro:box_extents name="mast_base" x0="-0.085" x1="0.1132" y0="-0.250" y1="0.250" z0="-0.0127" z1="0.100"/>
+
+    <!-- Load-wheel housings: boxes around, not through, the wheel space -->
+    <xacro:box_pair name="housing_inner" x0="-0.110" x1="0.116" y0="0.250" y1="0.348" z0="-0.0413" z1="0.094"/>
+    <xacro:box_pair name="housing_end_fork_side" x0="-0.110" x1="-0.101" y0="0.348" y1="0.450" z0="-0.0134" z1="0.094"/>
+    <xacro:box_pair name="housing_end_drive_side" x0="0.101" x1="0.116" y0="0.348" y1="0.450" z0="-0.0134" z1="0.094"/>
+    <xacro:box_pair name="housing_top" x0="-0.110" x1="0.116" y0="0.343" y1="0.450" z0="0.094" z1="0.120"/>
+    <xacro:box_pair name="housing_upper" x0="-0.081" x1="0.116" y0="0.343" y1="0.429" z0="0.120" z1="0.200"/>
+
+    <!-- Outer mast and lift-cylinder barrels -->
+    <xacro:box_pair name="outer_rail" x0="-0.0905" x1="0.0135" y0="0.249" y1="0.291" z0="-0.0127" z1="1.6373"/>
+    <xacro:z_cylinder name="barrel_left" x="${cylinder_x}" y="${cylinder_y}" radius="${barrel_radius}" z0="0.1023" z1="1.4333"/>
+    <xacro:z_cylinder name="barrel_right" x="${cylinder_x}" y="${-cylinder_y}" radius="${barrel_radius}" z0="0.1023" z1="1.4333"/>
+    <xacro:box_pair name="outer_mast_top_bracket" x0="-0.077" x1="0.169" y0="0.292" y1="0.3752" z0="1.5309" z1="1.5657"/>
+
+    <xacro:box_extents name="mast_top_structure" x0="0.108" x1="0.182" y0="-0.248" y1="0.248" z0="1.495" z1="1.663"/>
+    <xacro:box_pair name="chain_anchor" x0="0.0657" x1="0.1608" y0="0.140" y1="0.1805" z0="1.240" z1="1.495"/>
+
+    <!-- Upper equipment. Identities are TBD: these are not sensor frames -->
+    <xacro:box_extents name="mast_head" x0="0.182" x1="0.282" y0="-0.060" y1="0.060" z0="1.487" z1="1.737"/>
+    <xacro:box_extents name="mast_head_top" x0="0.205" x1="0.272" y0="-0.034" y1="0.034" z0="1.737" z1="1.7833"/>
+    <xacro:box_extents name="mast_head_front" x0="0.297" x1="0.360" y0="-0.0242" y1="0.0242" z0="1.648" z1="1.7041"/>
+    <xacro:box_extents name="side_panel" x0="-0.0334" x1="0.271" y0="-0.3754" y1="-0.319" z0="1.285" z1="1.489"/>
+  </link>
+
+</robot>

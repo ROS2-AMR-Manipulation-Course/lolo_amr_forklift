@@ -1,0 +1,103 @@
+<!--
+  LOLO: navigate to a pose along the route graph (nav2_route), used with use_route_server:=true.
+  Adapted from trailobot_amr trailobot_navigation/config/behavior_tree/navigate_on_route_graph_w_recovery.xml
+  (commit 12aeafd, Apache-2.0). NOT tested. Simulation only.
+
+  Path = first mile (free planner, robot to route start) + route + last mile (free planner, to the goal pose).
+  A new path is computed for a new goal, or when the current path is no longer valid.
+
+  Changes for LOLO:
+  - No BackUp (no rear sensing). Recovery: clear costmaps, wait.
+  - Last mile: the last 1.5 m of the route are cut off and planned to the full goal pose. The reference skips the
+    last mile when the goal POSITION matches the route end, so the goal heading is never planned; the station
+    nodes are exactly the docking staging poses, with headings across the aisle.
+  - Route with a single node: plan directly to the goal (taken from navigate_on_route_graph_w_detour.xml).
+  - First mile is skipped within 1.0 m of the route start (reference 0.3 m).
+  - GetCurrentPose uses base_footprint; with a namespace the launch file uses a copy with <name>/base_footprint.
+  - Smoother: simple_smoother (the reference uses a second plugin, route_smoother).
+  Lane directions apply to the route part only; the first and last mile are free-space.
+-->
+<root BTCPP_format="4" main_tree_to_execute="NavigateOnRouteGraph">
+  <BehaviorTree ID="NavigateOnRouteGraph">
+    <RecoveryNode number_of_retries="4" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <ControllerSelector selected_controller="{selected_controller}" default_controller="FollowPath" topic_name="controller_selector"/>
+        <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased" topic_name="planner_selector"/>
+        <!-- RateController must wrap the RecoveryNode, or it is reset on every success -->
+        <RateController hz="0.5" name="ComputeRouteRateController">
+          <RecoveryNode number_of_retries="1" name="ComputeRoute">
+            <Fallback>
+              <ReactiveSequence>
+                <Inverter>
+                  <GlobalUpdatedGoal/>
+                </Inverter>
+                <IsPathValid path="{path}"/>
+              </ReactiveSequence>
+              <Sequence name="ComputeAndSmoothRoute">
+                <ComputeRoute goal="{goal}" path="{route_path}" route="{route}" use_poses="true" error_code_id="{compute_route_error_code}"/>
+
+                <Fallback name="GraphOrDirect">
+                  <!-- Start and goal have the same nearest node: the route has no edge -->
+                  <Sequence name="DirectWhenNoEdges">
+                    <GetPoseFromPath path="{route_path}" index="0" pose="{route_start_pose}"/>
+                    <GetPoseFromPath path="{route_path}" index="-1" pose="{route_end_pose}"/>
+                    <ArePosesNear ref_pose="{route_start_pose}" target_pose="{route_end_pose}" tolerance="0.05"/>
+                    <ComputePathToPose goal="{goal}" path="{route_path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+                  </Sequence>
+
+                  <Sequence name="FirstAndLastMile">
+                    <Fallback name="FirstMile">
+                      <Sequence>
+                        <GetCurrentPose current_pose="{current_pose}" robot_base_frame="base_footprint"/>
+                        <GetPoseFromPath path="{route_path}" index="0" pose="{route_start_pose}"/>
+                        <ArePosesNear ref_pose="{current_pose}" target_pose="{route_start_pose}" tolerance="1.0"/>
+                      </Sequence>
+                      <Sequence>
+                        <ComputePathToPose goal="{route_start_pose}" path="{first_mile_path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+                        <ConcatenatePaths input_path1="{first_mile_path}" input_path2="{route_path}" output_path="{route_path}"/>
+                      </Sequence>
+                    </Fallback>
+
+                    <Sequence name="LastMile">
+                      <TruncatePath input_path="{route_path}" output_path="{trunk_path}" distance="1.5"/>
+                      <GetPoseFromPath path="{trunk_path}" index="-1" pose="{route_end_pose}"/>
+                      <ComputePathToPose start="{route_end_pose}" goal="{goal}" path="{last_mile_path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+                      <ConcatenatePaths input_path1="{trunk_path}" input_path2="{last_mile_path}" output_path="{route_path}"/>
+                    </Sequence>
+                  </Sequence>
+                </Fallback>
+
+                <SmoothPath unsmoothed_path="{route_path}" smoothed_path="{path}" smoother_id="simple_smoother" error_code_id="{smoother_error_code}"/>
+              </Sequence>
+            </Fallback>
+            <!-- Route error codes are not planner error codes: clear the global costmap on any failure -->
+            <ClearEntireCostmap name="ClearGlobalCostmap-Context" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="{selected_controller}" error_code_id="{follow_path_error_code}"/>
+          <Sequence>
+            <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+            <ClearEntireCostmap name="ClearLocalCostmap-Context" service_name="local_costmap/clear_entirely_local_costmap"/>
+          </Sequence>
+        </RecoveryNode>
+      </PipelineSequence>
+      <Sequence>
+        <Fallback>
+          <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+          <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+        </Fallback>
+        <ReactiveFallback name="RecoveryFallback">
+          <GoalUpdated/>
+          <RoundRobin name="RecoveryActions">
+            <Sequence name="ClearingActions">
+              <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
+              <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+            <Wait wait_duration="5.0"/>
+          </RoundRobin>
+        </ReactiveFallback>
+      </Sequence>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

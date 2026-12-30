@@ -1,0 +1,7 @@
+image: warehouse_dev_sim.pgm
+mode: trinary
+resolution: 0.050
+origin: [-3.513, -21.413, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

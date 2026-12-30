@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic tags (included only with use_sim:=true). Friction values are
+  ESTIMATED. The controller YAML path is passed in by the caller, so this
+  package does not depend on lolo_controller.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="surface" params="link mu">
+    <gazebo reference="${link}">
+      <mu1>${mu}</mu1>
+      <mu2>${mu}</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:surface link="drive_wheel_link" mu="${sim_limits['friction']['drive_wheel']}"/>
+  <xacro:surface link="load_wheel_left_link" mu="${sim_limits['friction']['load_wheel']}"/>
+  <xacro:surface link="load_wheel_right_link" mu="${sim_limits['friction']['load_wheel']}"/>
+  <xacro:surface link="castor_left_link" mu="${sim_limits['friction']['castor']}"/>
+  <xacro:surface link="castor_right_link" mu="${sim_limits['friction']['castor']}"/>
+  <xacro:surface link="fork_carriage_link" mu="${sim_limits['friction']['fork_carriage']}"/>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <!-- Multi-robot: with robot_id the controller manager runs in the namespace /<robot_id>
+           and its /tf goes to /<robot_id>/tf. Without these tags Gazebo creates one global
+           /controller_manager (tested, Phase 1b). Empty robot_id: nothing is added. -->
+      <xacro:if value="${robot_id != ''}">
+        <ros>
+          <namespace>/${robot_id}</namespace>
+          <remapping>/tf:=tf</remapping>
+        </ros>
+      </xacro:if>
+      <xacro:if value="${'$(arg controllers_common_file)' != ''}">
+        <parameters>$(arg controllers_common_file)</parameters>
+      </xacro:if>
+      <parameters>$(arg controllers_file)</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

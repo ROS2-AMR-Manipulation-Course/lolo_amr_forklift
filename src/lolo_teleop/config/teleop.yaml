@@ -1,0 +1,26 @@
+# Teleop mux and keyboard node (Step 08 Phases 3 and 4). ALL VALUES PROVISIONAL.
+# Not a safety function. Speeds are chosen, not confirmed; controller limit is 0.5 m/s.
+# Node keys '/**/<node>' match the node in any namespace (tested: root and /lolo_01).
+/**/teleop_mux:
+  ros__parameters:
+    wheelbase: 0.804         # m, PROVISIONAL (same as controllers.yaml)
+    speed_normal: 0.30       # m/s, chosen
+    speed_slow: 0.10         # m/s, chosen
+    acceleration: 0.3        # m/s2, controller value
+    deceleration: 0.5        # m/s2, controller value
+    steer_max: 1.309         # rad (75 degrees), chosen
+    steer_rate: 0.6          # rad/s (controller limit 1.0)
+    cmd_timeout: 0.3         # s: owner command older than this gives zero
+    release_after: 1.0       # s stale before the owner is released
+    fork_height_min: 0.045   # m, PROVISIONAL (lift_supervisor range)
+    fork_height_max: 2.045   # m, PROVISIONAL (lift_supervisor range)
+    output_topic: lolo_safety/cmd_vel_in   # relative: resolved in the node namespace
+    nav_timeout: 0.3         # s: a navigation command older than this is not forwarded
+    rate: 50.0
+
+/**/keyboard_teleop:
+  ros__parameters:
+    hold_window: 0.7         # s a key stays alive; must exceed the OS key-repeat delay
+    speed_levels: [0.2, 0.4, 0.6, 0.8, 1.0]   # fraction of speed_normal (0.06 to 0.30 m/s)
+    start_level: 0           # start at the lowest step
+    rate: 20.0

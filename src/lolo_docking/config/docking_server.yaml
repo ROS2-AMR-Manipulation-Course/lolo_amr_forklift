@@ -1,0 +1,74 @@
+# opennav_docking (Nav2 1.3.13) for the LOLO tricycle. Stage D1: setup only, simulation, provisional values.
+# Layout follows forklift_docking of ROS2-AMR-Manipulation-Course/autonomous-mini-forklift (Apache-2.0).
+/**/docking_server:
+  ros__parameters:
+    use_sim_time: true
+    controller_frequency: 20.0
+    initial_perception_timeout: 5.0
+    dock_approach_timeout: 30.0
+    max_retries: 0                  # D1: one attempt, no reset manoeuvre
+    base_frame: base_footprint
+    fixed_frame: odom
+    dock_backwards: true            # forks and fork camera are at the rear
+    enable_stamped_cmd_vel: true
+
+    dock_plugins: ["pallet_dock", "map_drop", "charging_dock"]
+    pallet_dock:
+      plugin: "opennav_docking::SimpleNonChargingDock"
+      use_external_detection_pose: true
+      external_detection_timeout: 1.0
+      # The dock pose is where base_footprint stops: this far in front of the marker.
+      # Fork tips are 1.264 m behind base_footprint, so -1.46 leaves the tips about 0.2 m SHORT of the pallet.
+      external_detection_translation_x: -1.46
+      external_detection_translation_y: 0.0
+      # LOLO marker frame: X right, Y up, Z out of the face. Pitch 1.5708 alone makes the dock X axis point
+      # into the pallet. (The plugin default roll -1.57 is for another marker convention.)
+      external_detection_rotation_roll: 0.0
+      external_detection_rotation_pitch: 1.5708
+      external_detection_rotation_yaw: 0.0
+      filter_coef: 0.1
+      docking_threshold: 0.03
+      staging_x_offset: -1.25       # staging pose this far before the dock pose (D2: 0.74 m was too short)
+      staging_yaw_offset: 3.14159   # facing away from the pallet
+
+    # Drop-off (stage D6): dock to a MAP pose, no marker in the slot. The robot carries the pallet.
+    # Used by docks of type map_drop in the dock database (operation: drop). Same stop threshold as pallet_dock.
+    map_drop:
+      plugin: "opennav_docking::SimpleNonChargingDock"
+      use_external_detection_pose: false
+      filter_coef: 0.1
+      docking_threshold: 0.03
+      staging_x_offset: -1.25
+      staging_yaw_offset: 3.14159
+
+    # Charging station at home. Same geometry as pallet_dock, but docking succeeds only when battery_state shows
+    # charging. In simulation that message comes from scripts/sim_charger.py (no real battery or contact).
+    charging_dock:
+      plugin: "opennav_docking::SimpleChargingDock"
+      use_battery_status: true
+      charging_threshold: 0.5       # A
+      use_stall_detection: false
+      use_external_detection_pose: true
+      external_detection_timeout: 1.0
+      external_detection_translation_x: -1.46
+      external_detection_translation_y: 0.0
+      external_detection_rotation_roll: 0.0
+      external_detection_rotation_pitch: 1.5708
+      external_detection_rotation_yaw: 0.0
+      filter_coef: 0.1
+      docking_threshold: 0.03
+      staging_x_offset: -1.25
+      staging_yaw_offset: 3.14159
+    wait_charge_timeout: 10.0       # s; only charging docks wait
+
+    controller:
+      k_phi: 4.0                    # 2026-12-18 smoothing: was 6.0 (D2: was 3.0 before that); lower = gentler side correction
+      k_delta: 2.0
+      beta: 0.4
+      lambda: 3.0                   # 2026-12-18 smoothing: was 2.0; higher = slows more in curves
+      v_linear_min: 0.05            # 2026-12-18 smoothing: was 0.1; speed at the end of the approach
+      v_linear_max: 0.2
+      v_angular_max: 0.3            # 2026-12-18 smoothing: was 0.4
+      slowdown_radius: 0.5          # 2026-12-18 smoothing: was 0.25; starts easing off earlier
+      # D1: off (no motion, no costmap needed). Decide in D2: it needs the Nav2 local costmap.
+      use_collision_detection: false

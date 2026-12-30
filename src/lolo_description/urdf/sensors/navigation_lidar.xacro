@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+  2D navigation LiDAR. Frames lidar_<name>_link and lidar_<name>_frame.
+  Future simulation output: LaserScan.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="navigation_lidar" params="name parent xyz rpy">
+    <xacro:mounted_sensor name="lidar_${name}" parent="${parent}" xyz="${xyz}" rpy="${rpy}"
+      material="marker_green"/>
+  </xacro:macro>
+
+</robot>

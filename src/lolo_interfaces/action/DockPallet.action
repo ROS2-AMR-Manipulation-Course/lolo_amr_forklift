@@ -1,0 +1,15 @@
+# Pick one pallet at one dock (lolo_docking, docking_manager): drive to the staging pose with Nav2, dock, verify the alignment, insert the
+# forks, lift to the dock's height, pull out carrying the pallet.
+# One pallet only, not a mission: queueing and mission sequencing belong to lolo_task_manager.
+# A drop dock (operation: drop) puts the carried pallet down instead (docs/10_DOCKING.md 10.13).
+string dock_id            # key in the dock database, e.g. pallet_8
+---
+bool success
+string state              # DONE, or the step that failed or was cancelled (see feedback)
+string message            # what happened; after a failure inside the pallet, how to pull out
+float64 final_fork_height # tine top above the floor [m] when the workflow ended
+float64 carried_distance  # distance driven out of the dock with the pallet [m]
+---
+string state              # VALIDATING | NAVIGATING | DOCKING | INSERTING | LIFTING | CARRYING_OUT | DONE
+string message
+float32 progress          # 0.0 to 1.0, by completed steps

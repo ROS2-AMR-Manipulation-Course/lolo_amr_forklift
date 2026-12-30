@@ -1,0 +1,67 @@
+# Tuning of the dock workflow: docking_manager (action /dock_pallet) and charge_manager (action /charge_dock).
+# Loaded by launch/docking.launch.py. The values below are the defaults that were in the scripts, so loading
+# this file changes nothing until you edit a value. SIMULATION values, ESTIMATES, not hardware values.
+#
+# Every value must be written as in the script: seconds, metres and so on as decimals (300.0, not 300); a whole
+# number for a decimal parameter is refused at start-up.
+#
+# docking_manager reads its values ONCE at start (except correct_pose): edit this file, rebuild lolo_docking
+# (not needed with colcon build --symlink-install) and restart the launch.
+# charge_manager reads its values at every goal: `ros2 param set /charge_manager <name> <value>` works live.
+#
+# Approach and undock speed are NOT here: they are in docking_server.yaml (controller: v_linear_max ...).
+# The fork insertion and pull-out speeds are insert_speed and retract_speed below.
+# Time limits are the longest a step may take before it is stopped; set each to about 2 x the longest time seen.
+# Exception: navigate_timeout 0.0 = no limit (cancel the goal to stop a robot that never arrives).
+/**/docking_manager:
+  ros__parameters:
+    # --- Pick height of the forks after insertion (tine top above the floor, m) ---------------------------
+    lift_min: 0.13               # pallet underside is 0.100 m: lower values would not lift the pallet
+    lift_max: 0.30               # ESTIMATED carrying height; a dock's lift: must lie between lift_min and lift_max
+                                 # (for a dock with beam_height: the rise above the beam)
+    fork_height_max: 2.0         # highest usable tine top: supervisor reaches 0.045 + 2 x 1.0 = 2.045 (PROVISIONAL)
+    # --- Speed of the fork insertion and the pull-out [m/s] ----------------------------------------------
+    insert_speed: 0.15            # cruise speed of the insertion (0.05 is the tested value). Slows to 0.05 over the last 0.15 m; max 0.15
+    retract_speed: 0.15           # pull-out (0.05 is the tested value) with the pallet (pick) and drive-out after a drop; max 0.15
+    # --- Time limits [s] ---------------------------------------------------------------------------------
+    navigate_timeout: 0.0        # Nav2 drive to the staging pose; 0 = no limit, wait for success or failure from Nav2
+    dock_timeout: 600.0          # pick: dock_verified.py (docking approach, camera check, retries)
+    drop_dock_timeout: 150.0     # drop: docking to the map pose with the pallet
+    insert_timeout: 200.0        # fork insertion (insert_forks.py has its own max_time 90 s)
+    lift_timeout: 60.0           # lifting to the dock's lift: height
+    carry_timeout: 200.0         # pick: pulling out with the pallet
+    rack_lift_timeout: 300.0     # rack pick (beam_height): raise to the beam and lower after the pull-out. Each takes about 33 s of
+                                 # SIMULATION time (1.875 x 0.71 m / 0.04 m/s); this limit is WALL time, so it grows as the real-time factor drops
+    exit_timeout: 200.0          # drop: driving out after lowering
+    correct_timeout: 30.0        # localisation correction from the surveyed pallet (docks with reference:)
+    gate_timeout: 30.0           # drop: waiting for a good localisation
+    check_timeout: 80.0          # drop: placement check
+    # --- Staging, correction, drop ---------------------------------------------------------------------------
+    staging_x_offset: -1.0      # m; MUST equal staging_x_offset of the plugins in docking_server.yaml
+    drop_staging_offset: -1.25
+    correct_pose: true           # false: skip the localisation correction at a pick (read at every goal)
+    gate_max_xy_std: 0.15        # m; drop is refused if the position uncertainty is larger
+    gate_max_yaw_std_deg: 6.0    # deg; same for the heading
+    drop_check_placement: false  # drop: true = look for the dropped pallet's markers afterwards; needs the dock's id: = carried pallet
+    drop_exit_distance: 1.15     # m driven out after a drop (tines are 0.96 m inside the pallet)
+    # --- Footprint given to Nav2 while a pallet is carried (must match footprint: in nav2_params.yaml) -------
+    footprint_front: 1.16        # m
+    footprint_rear: -1.31        # m, empty robot
+    footprint_half_width: 0.51   # m
+    footprint_rear_loaded: -1.55 # m, with the pallet: 0.905 + 0.6 behind base_footprint plus 0.05 margin
+
+/**/charge_manager:
+  ros__parameters:
+    # --- Time limits [s] ---------------------------------------------------------------------------------
+    navigate_timeout: 0.0        # drive to the staging pose; 0 = no limit
+    gate_timeout: 30.0           # waiting for a good localisation
+    dock_timeout: 150.0          # docking (the server waits for the charging signal itself)
+    undock_timeout: 120.0        # backing out after a failed dock or before leaving
+    confirm_timeout: 20.0        # s, wall time: how long a steady charging current may take to appear
+    # --- Charging check ----------------------------------------------------------------------------------------
+    confirm_current: 0.5         # A; above this counts as charging
+    confirm_hold: 2.0            # s, ROS time; the current must stay above it this long
+    default_retries: 2           # retries after a failed dock when the goal asks for -1
+    staging_x_offset: -1.25      # m; MUST equal staging_x_offset of the charging plugins in docking_server*.yaml
+    gate_max_xy_std: 0.15        # m
+    gate_max_yaw_std_deg: 6.0    # deg

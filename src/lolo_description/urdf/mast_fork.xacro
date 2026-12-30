@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+<!--
+  Two-stage (duplex) mast [D]: the inner mast slides in the outer mast
+  (part of base_link); chains move the carriage twice as far as the
+  inner mast relative to base_link.
+  Lift travel is TBD: both joints are locked at zero unless a preview
+  travel is passed in. mast_lift_joint is the inner-mast rise, NOT the
+  fork height. Fork rise = 2 x mast_lift_joint.
+
+  Link frames coincide with the CAD frame at zero joint position, so
+  collision extents below are CAD coordinates measured from the STL [D].
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <link name="mast_inner_link">
+    <xacro:sim_inertial name="mast_inner_link"/>
+    <xacro:colour_visual file="inner_mast.dae"/>
+    <xacro:box_pair name="inner_rail" x0="-0.1065" x1="-0.007" y0="0.204" y1="0.271" z0="-0.0127" z1="1.6393"/>
+    <xacro:box_extents name="top_cross_member" x0="-0.0085" x1="0.0632" y0="-0.204" y1="0.204" z0="1.617" z1="1.6393"/>
+    <!-- Chain sheaves. The hanging chain runs have no collision shape -->
+    <xacro:box_extents name="sheaves_left" x0="-0.049" x1="0.0985" y0="0.147" y1="0.204" z0="1.470" z1="1.610"/>
+    <xacro:box_extents name="sheaves_right" x0="-0.049" x1="0.0985" y0="-0.204" y1="-0.110" z0="1.470" z1="1.610"/>
+    <xacro:z_cylinder name="rod_left" x="${cylinder_x}" y="${cylinder_y}" radius="${rod_radius}" z0="0.0673" z1="1.4523"/>
+    <xacro:z_cylinder name="rod_right" x="${cylinder_x}" y="${-cylinder_y}" radius="${rod_radius}" z0="0.0673" z1="1.4523"/>
+  </link>
+
+  <joint name="mast_lift_joint" type="prismatic">
+    <parent link="base_link"/>
+    <child link="mast_inner_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <xacro:unless value="${use_sim}">
+      <limit lower="0" upper="${lift_preview_travel}" effort="0" velocity="0"/>
+    </xacro:unless>
+    <xacro:if value="${use_sim}">
+      <xacro:property name="m_lim" value="${sim_limits['mast_lift']}"/>
+      <limit lower="${-m_lim['stop_margin']}" upper="${m_lim['upper'] + m_lim['stop_margin']}" effort="${m_lim['effort']}" velocity="${m_lim['velocity']}"/>
+      <dynamics damping="${m_lim['damping']}" friction="0"/>
+    </xacro:if>
+  </joint>
+
+  <link name="fork_carriage_link">
+    <xacro:sim_inertial name="fork_carriage_link"/>
+    <xacro:colour_visual file="fork_carriage.dae"/>
+
+    <!-- Backrest frame and carriage -->
+    <xacro:box_extents name="backrest" x0="-0.169" x1="-0.119" y0="-0.450" y1="0.450" z0="-0.0446" z1="0.8267"/>
+    <xacro:box_extents name="carriage_centre" x0="-0.1895" x1="-0.119" y0="-0.174" y1="0.174" z0="-0.0446" z1="0.381"/>
+    <xacro:box_extents name="carriage_rear" x0="-0.119" x1="0.0684" y0="-0.233" y1="0.233" z0="-0.0094" z1="0.3336"/>
+    <!-- Bracket projecting past the fork load face; function TBD -->
+    <xacro:box_extents name="centre_bracket" x0="-0.2834" x1="${fork_load_face_x}" y0="-0.071" y1="0.071" z0="-0.0446" z1="0.0833"/>
+
+    <!-- Tines: blade, shank, tapered tip -->
+    <xacro:box_pair name="tine_blade" x0="${fork_taper_x}" x1="-0.159" y0="${fork_inner_y}" y1="${fork_outer_y}" z0="${fork_bottom_z}" z1="${fork_top_z}"/>
+    <xacro:box_pair name="tine_shank" x0="${fork_load_face_x}" x1="-0.159" y0="${fork_inner_y}" y1="${fork_outer_y}" z0="${fork_bottom_z}" z1="0.4437"/>
+    <xacro:macro name="tine_tip" params="side reflect">
+      <collision name="tine_tip_${side}">
+        <origin xyz="0 ${reflect * (fork_inner_y + fork_outer_y) / 2} 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${mesh_dir}/collision/fork_tine_tip.stl"/></geometry>
+      </collision>
+    </xacro:macro>
+    <xacro:tine_tip side="left" reflect="1"/>
+    <xacro:tine_tip side="right" reflect="-1"/>
+  </link>
+
+  <!-- Second lift stage.
+       Linked (default): follows the inner mast, as the CAD chain geometry
+       indicates [D]. Independent: its own joint, requested for the display.
+       Independent mode can show poses a chain-linked mechanism cannot reach.
+       Simulation uses a joint without mimic too: fork_controller must give both
+       stages the same command. -->
+  <joint name="fork_carriage_joint" type="prismatic">
+    <parent link="mast_inner_link"/>
+    <child link="fork_carriage_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <xacro:unless value="${use_sim}">
+      <limit lower="0" upper="${lift_preview_travel * carriage_mimic_multiplier}" effort="0" velocity="0"/>
+    </xacro:unless>
+    <xacro:if value="${use_sim}">
+      <xacro:property name="c_lim" value="${sim_limits['fork_carriage']}"/>
+      <limit lower="${-sim_limits['mast_lift']['stop_margin']}" upper="${sim_limits['mast_lift']['upper'] * carriage_mimic_multiplier + sim_limits['mast_lift']['stop_margin']}" effort="${c_lim['effort']}" velocity="${c_lim['velocity']}"/>
+      <dynamics damping="${c_lim['damping']}" friction="0"/>
+    </xacro:if>
+    <xacro:unless value="${independent_lift_stages}">
+      <mimic joint="mast_lift_joint" multiplier="${carriage_mimic_multiplier}" offset="0"/>
+    </xacro:unless>
+  </joint>
+
+  <!-- Reference frames: centreline, fork top surface, X in insertion direction -->
+  <link name="fork_heel_frame"/>
+  <joint name="fork_heel_joint" type="fixed">
+    <parent link="fork_carriage_link"/>
+    <child link="fork_heel_frame"/>
+    <origin xyz="${fork_load_face_x} 0 ${fork_top_z}" rpy="0 0 ${pi}"/>
+  </joint>
+
+  <link name="fork_tip_frame"/>
+  <joint name="fork_tip_joint" type="fixed">
+    <parent link="fork_carriage_link"/>
+    <child link="fork_tip_frame"/>
+    <origin xyz="${fork_tip_x} 0 ${fork_top_z}" rpy="0 0 ${pi}"/>
+  </joint>
+
+</robot>

@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!--
+  Safety contact edge: a mechanical part, not a range sensor. Its shape is
+  already in the chassis visual mesh, so this link has collision only.
+  Each box has its outer face on a chord of the CAD outline. Switch
+  function, zones and travel are UNKNOWN. A simulated contact is not a
+  safety function.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="bumper_depth" value="0.039"/>
+  <xacro:property name="bumper_z0" value="-0.0262"/>
+  <xacro:property name="bumper_z1" value="0.0098"/>
+
+  <!-- a, b: outer end points, ordered from -Y to +Y; depth goes inward -->
+  <xacro:macro name="bumper_segment" params="name ax ay bx by">
+    <xacro:property name="length" value="${hypot(bx - ax, by - ay)}"/>
+    <collision name="${name}">
+      <origin xyz="${(ax + bx) / 2 - (by - ay) / length * bumper_depth / 2}
+                   ${(ay + by) / 2 + (bx - ax) / length * bumper_depth / 2}
+                   ${(bumper_z0 + bumper_z1) / 2}"
+              rpy="0 0 ${atan2(by - ay, bx - ax)}"/>
+      <geometry><box size="${length} ${bumper_depth} ${bumper_z1 - bumper_z0}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="safety_bumper" params="parent">
+    <link name="safety_bumper_link">
+      <xacro:bumper_segment name="bumper_segment_0" ax="0.915" ay="-0.459" bx="0.972" by="-0.443"/>
+      <xacro:bumper_segment name="bumper_segment_1" ax="0.972" ay="-0.443" bx="1.022" by="-0.412"/>
+      <xacro:bumper_segment name="bumper_segment_2" ax="1.022" ay="-0.412" bx="1.063" by="-0.371"/>
+      <xacro:bumper_segment name="bumper_segment_3" ax="1.063" ay="-0.371" bx="1.092" by="-0.32"/>
+      <xacro:bumper_segment name="bumper_segment_4" ax="1.092" ay="-0.32" bx="1.109" by="-0.244"/>
+      <xacro:bumper_segment name="bumper_segment_5" ax="1.109" ay="-0.244" bx="1.109" by="0.241"/>
+      <xacro:bumper_segment name="bumper_segment_6" ax="1.109" ay="0.241" bx="1.093" by="0.317"/>
+      <xacro:bumper_segment name="bumper_segment_7" ax="1.093" ay="0.317" bx="1.052" by="0.384"/>
+      <xacro:bumper_segment name="bumper_segment_8" ax="1.052" ay="0.384" bx="0.991" by="0.433"/>
+      <xacro:bumper_segment name="bumper_segment_9" ax="0.991" ay="0.433" bx="0.937" by="0.454"/>
+    </link>
+    <joint name="safety_bumper_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="safety_bumper_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+</robot>

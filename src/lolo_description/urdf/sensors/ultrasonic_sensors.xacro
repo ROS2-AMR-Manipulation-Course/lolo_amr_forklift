@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+  Ultrasonic sensor. NOT INSTANTIATED: quantity and position UNKNOWN.
+  Future output: Range. No default pose on purpose.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="ultrasonic_sensor" params="name parent xyz rpy">
+    <xacro:mounted_sensor name="ultrasonic_${name}" parent="${parent}" xyz="${xyz}" rpy="${rpy}"
+      material="marker_cyan"/>
+  </xacro:macro>
+
+</robot>

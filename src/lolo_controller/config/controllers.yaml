@@ -1,0 +1,63 @@
+# COMMON controller configuration (Step 07 Phase 1): the same for Gazebo and mock.
+# Loaded first; an overlay file (controllers_sim.yaml, controllers_mock.yaml) is
+# loaded after it. Limits are ESTIMATED / PROVISIONAL and must not be reused on
+# hardware. These are not safety functions. Real-hardware values: TBD.
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+    # Clamp commands to the URDF and ros2_control limits (approved C2).
+    # A software limit for simulation, NOT a safety function.
+    enforce_command_limits: true
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    tricycle_controller:
+      type: tricycle_controller/TricycleController
+    fork_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+tricycle_controller:
+  ros__parameters:
+    traction_joint_name: drive_wheel_joint
+    steering_joint_name: steering_joint
+    wheelbase: 0.804        # PROVISIONAL (CAD interpretation)
+    wheel_radius: 0.105     # CAD design diameter; loaded rolling radius TBD
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    enable_odom_tf: true    # the only odom -> base_footprint publisher, unless robot_sim.launch.py ekf:=true:
+                            # then controllers_sim_ekf.yaml sets false and the lolo_localization EKF publishes it
+    open_loop: false
+    cmd_vel_timeout: 500    # ms
+    velocity_rolling_window_size: 10
+    # Traction limits are wheel speed magnitudes [rad/s]: m/s divided by 0.105
+    traction:
+      min_velocity: 0.0
+      max_velocity: 5.71      # 0.6 m/s
+      min_acceleration: 0.0
+      max_acceleration: 5.71  # 0.6 m/s2
+      min_deceleration: 0.0
+      max_deceleration: 5.71  # 0.5 m/s2
+    steering:
+      min_position: -1.5707
+      max_position: 1.5707
+      min_velocity: 0.0
+      max_velocity: 1.5       # rad/s; 2026-12-21: was 1.0. Keep equal to steering velocity in sim_limits.yaml
+
+# Both lift stages. Every goal must give both joints the SAME positions (the
+# controller does not enforce this). A stage that does not follow aborts the goal.
+fork_controller:
+  ros__parameters:
+    joints: [mast_lift_joint, fork_carriage_joint]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    allow_nonzero_velocity_at_trajectory_end: false
+    constraints:
+      goal_time: 3.0
+      stopped_velocity_tolerance: 0.01
+      mast_lift_joint:
+        trajectory: 0.05  # m, abort if the joint cannot follow
+        goal: 0.005
+      fork_carriage_joint:
+        # tighter than the mast: a stalled carriage must abort the goal early,
+        # before it is pushed down to its hard stop
+        trajectory: 0.015
+        goal: 0.005

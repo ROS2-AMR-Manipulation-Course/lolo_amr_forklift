@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+  Low obstacle LiDAR, one call per installed unit. A third unit is not
+  instantiated: no CAD location was found. Future output: LaserScan.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="protection_lidar" params="name parent xyz rpy">
+    <xacro:mounted_sensor name="lidar_${name}" parent="${parent}" xyz="${xyz}" rpy="${rpy}"
+      material="marker_blue"/>
+  </xacro:macro>
+
+</robot>

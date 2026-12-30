@@ -1,0 +1,16 @@
+# Fleet for launch/multi_robot_sim.launch.py (Step 10, multi-robot namespaces).
+# name = ROS namespace = Gazebo entity name = TF frame prefix (robot_id).
+# Poses are in the world frame, metres and radians. ESTIMATED: lolo_01 is the reserved home
+# pose of the warehouse worlds; lolo_02 is a free spot just north of the home zone (check it
+# in the Gazebo window before relying on it).
+robots:
+  - name: lolo_01
+    x: -9.75
+    y: -6.75
+    z: 0.002
+    yaw: 0.0
+  - name: lolo_02
+    x: -9.75
+    y: -3.75
+    z: 0.002
+    yaw: 0.0

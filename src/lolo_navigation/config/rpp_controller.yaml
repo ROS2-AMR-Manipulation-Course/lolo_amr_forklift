@@ -1,0 +1,58 @@
+# controller_server for the LOLO tricycle (Step 12). PROVISIONAL [R]; simulation only. Adapted from trailobot_amr
+# (Apache-2.0, commit 12aeafd) with changes for a tricycle: no rotate-in-place, forward only, speed limited to
+# the controller limits (0.5 m/s, 0.3 m/s2). Selected by navigation.launch.py controller:=rpp
+/**/controller_server:
+  ros__parameters:
+    use_sim_time: true
+    odom_topic: odom
+    controller_frequency: 20.0
+    costmap_update_timeout: 0.3
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.5
+    enable_stamped_cmd_vel: true
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.5
+      movement_time_allowance: 25.0
+    goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.25      # provisional, not an accuracy target
+      yaw_goal_tolerance: 0.3
+      stateful: true
+    FollowPath:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: 0.65
+      lookahead_dist: 0.6
+      min_lookahead_dist: 0.2
+      max_lookahead_dist: 1.0
+      lookahead_time: 1.5
+      rotate_to_heading_angular_vel: 1.2
+      transform_tolerance: 0.1
+      use_velocity_scaled_lookahead_dist: false
+      min_approach_linear_velocity: 0.1
+      approach_velocity_scaling_dist: 0.4
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.0
+      use_regulated_linear_velocity_scaling: true
+      use_fixed_curvature_lookahead: false
+      curvature_lookahead_dist: 0.25
+      use_cost_regulated_linear_velocity_scaling: false
+      cost_scaling_dist: 0.3
+      cost_scaling_gain: 1.0
+      regulated_linear_scaling_min_radius: 0.6
+      regulated_linear_scaling_min_speed: 0.25
+      use_rotate_to_heading: false
+      allow_reversing: false
+      rotate_to_heading_min_angle: 1.2
+      max_angular_accel: 3.5
+      max_robot_pose_search_dist: 10.0
+      stateful: true
+
+
+      
+      

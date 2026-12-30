@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control interfaces (included only with use_sim:=true).
+  lolo_joint_interfaces: the joint list, the SAME for every hardware variant.
+  Both lift joints have their own command, so that fork_controller can see a
+  stage that does not follow. They must always get the same command (the real
+  stages are chain-linked [D]).
+  Hardware variants (xacro argument "hardware"):
+    gz    gz_ros2_control/GazeboSimSystem   (Gazebo simulation)
+    mock  mock_components/GenericSystem     (MOCK: no physics, states follow
+          commands. Tests controller configuration only. NOT real hardware)
+    real  not available: hardware unknown, no plugin exists
+  The limits here come from sim_limits and are ESTIMATED.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="state_only" params="name">
+    <joint name="${name}">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="lift_stage" params="name">
+    <joint name="${name}">
+      <!-- Commanded travel. Narrower than the physics stops (stop_margin) -->
+      <command_interface name="position">
+        <param name="min">0.0</param>
+        <param name="max">${sim_limits['mast_lift']['upper']}</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="lolo_joint_interfaces">
+    <joint name="steering_joint">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="drive_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <xacro:state_only name="load_wheel_left_joint"/>
+    <xacro:state_only name="load_wheel_right_joint"/>
+    <xacro:lift_stage name="mast_lift_joint"/>
+    <xacro:lift_stage name="fork_carriage_joint"/>
+  </xacro:macro>
+
+  <xacro:if value="${hardware == 'gz'}">
+    <ros2_control name="lolo_gazebo_system" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+      <xacro:lolo_joint_interfaces/>
+    </ros2_control>
+  </xacro:if>
+
+  <xacro:if value="${hardware == 'mock'}">
+    <ros2_control name="lolo_mock_system" type="system">
+      <hardware>
+        <plugin>mock_components/GenericSystem</plugin>
+        <!-- MOCK: wheel and lift positions are integrated from commands -->
+        <param name="calculate_dynamics">true</param>
+        <!-- MOCK ONLY, test: lets a test set the emergency-stop state. Real hardware
+             has no such command: the stop is a hardware function, read-only here -->
+        <param name="mock_gpio_commands">true</param>
+      </hardware>
+      <xacro:lolo_joint_interfaces/>
+      <!-- Emergency-stop state: READ ONLY contract (docs/04_ROS2_CONTROL.md Part 6).
+           1.0 = active. MOCK value only: no real signal is known -->
+      <gpio name="safety">
+        <state_interface name="estop_active">
+          <param name="initial_value">0.0</param>
+        </state_interface>
+      </gpio>
+    </ros2_control>
+  </xacro:if>
+
+</robot>

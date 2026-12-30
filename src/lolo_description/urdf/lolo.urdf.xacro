@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!--
+  LOLO AMR Forklift robot description (Steps 05, 05A, 06B).
+  Default (use_sim:=false): the display model, without inertial data,
+  ros2_control or Gazebo tags.
+  use_sim:=true adds ESTIMATED inertia and limits (config/*.yaml),
+  ros2_control and Gazebo tags. controllers_file must then be given. The lift
+  stages have no mimic (the controller moves them together) and the preview
+  ranges are ignored.
+
+  Arguments (both default to 0 here = joint locked, because real limits are TBD;
+  display.launch.py passes non-zero viewing ranges so the sliders work).
+  A non-zero value only opens the slider so the kinematics can be inspected.
+  It is NOT a robot limit and must not be used for control or hardware.
+    steering_preview_range  [rad]  steering_joint: +/- this value
+    lift_preview_travel     [m]    mast_lift_joint: 0 to this value
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lolo">
+
+  <xacro:arg name="use_sim" default="false"/>
+  <xacro:arg name="controllers_file" default=""/>
+  <!-- common controller parameters, loaded BEFORE controllers_file (gz only; optional) -->
+  <xacro:arg name="controllers_common_file" default=""/>
+  <!-- gz | mock (use_sim:=true only). real is not available: hardware unknown -->
+  <xacro:arg name="hardware" default="gz"/>
+  <xacro:property name="hardware" value="$(arg hardware)"/>
+  <xacro:property name="use_sim" value="$(arg use_sim)"/>
+  <!-- off | light | vision | full. Simulated sensors (use_sim only), config/sim_sensors.yaml -->
+  <xacro:arg name="sensor_profile" default="off"/>
+  <xacro:property name="sensor_profile" value="$(arg sensor_profile)"/>
+
+  <xacro:arg name="steering_preview_range" default="0.0"/>
+  <xacro:arg name="lift_preview_travel" default="0.0"/>
+  <!-- Display options. Defaults give the design model (linked lift, no marker). -->
+  <!-- true: each lift stage has its own joint (no mimic) -->
+  <xacro:arg name="independent_lift_stages" default="false"/>
+  <!-- true: yellow stripes on the drive wheel so its spin can be seen -->
+  <xacro:arg name="wheel_marker" default="false"/>
+  <!-- chassis opacity, 1.0 = solid -->
+  <xacro:arg name="chassis_alpha" default="1.0"/>
+  <!-- true: small coloured markers at the sensor frames -->
+  <xacro:arg name="show_sensor_markers" default="false"/>
+  <xacro:property name="show_sensor_markers" value="$(arg show_sensor_markers)"/>
+  <!-- Multi-robot (namespaces): empty = single robot, every name exactly as before.
+       robot_id:=lolo_01 prefixes the Gazebo sensor topics and the frame_id written
+       into Gazebo sensor messages. Link and joint names are NOT changed: the TF prefix
+       comes from robot_state_publisher frame_prefix "<robot_id>/". -->
+  <xacro:arg name="robot_id" default=""/>
+  <xacro:property name="robot_id" value="$(arg robot_id)"/>
+  <!-- Gazebo topic prefix: "lolo" when robot_id is empty (the old value), else robot_id -->
+  <xacro:property name="gz_ns" value="${robot_id if robot_id else 'lolo'}"/>
+  <!-- Frame prefix for sensor message headers: "" or "lolo_01/" -->
+  <xacro:property name="fpre" value="${robot_id + '/' if robot_id else ''}"/>
+  <xacro:property name="independent_lift_stages" value="$(arg independent_lift_stages)"/>
+  <xacro:property name="wheel_marker" value="$(arg wheel_marker)"/>
+  <xacro:property name="chassis_alpha" value="$(arg chassis_alpha)"/>
+
+  <xacro:property name="steering_preview_range" value="$(arg steering_preview_range)"/>
+  <xacro:property name="lift_preview_travel" value="$(arg lift_preview_travel)"/>
+
+  <!-- Simulation has no mimic: each stage has its own command, and
+       fork_controller moves the two together and checks both -->
+  <xacro:if value="${use_sim}">
+    <xacro:property name="independent_lift_stages" value="${True}"/>
+  </xacro:if>
+
+  <!-- Gazebo and RViz read mesh colours differently, so each has its own set -->
+  <xacro:property name="visual_set" value="${'visual_gazebo' if use_sim else 'visual'}"/>
+
+  <xacro:include filename="properties.xacro"/>
+  <xacro:include filename="sim_properties.xacro"/>
+  <xacro:include filename="materials.xacro"/>
+  <xacro:include filename="macros.xacro"/>
+  <xacro:include filename="chassis.xacro"/>
+  <xacro:include filename="drivetrain.xacro"/>
+  <xacro:include filename="mast_fork.xacro"/>
+  <xacro:include filename="sensors.xacro"/>
+
+  <xacro:if value="${use_sim}">
+    <xacro:if value="${hardware == 'real'}">
+      ${xacro.fatal('hardware:=real is not available: the real hardware is unknown and no plugin exists. Use gz or mock.')}
+    </xacro:if>
+    <xacro:if value="${hardware not in ['gz', 'mock', 'real']}">
+      ${xacro.fatal('hardware must be gz or mock')}
+    </xacro:if>
+    <xacro:include filename="ros2_control.xacro"/>
+    <xacro:if value="${hardware == 'gz'}">
+      <xacro:include filename="gazebo.xacro"/>
+      <xacro:if value="${sensor_profile != 'off'}">
+        <xacro:include filename="gazebo_sensors.xacro"/>
+      </xacro:if>
+    </xacro:if>
+  </xacro:if>
+  <xacro:if value="${not use_sim and hardware != 'gz'}">
+    ${xacro.fatal('hardware:=mock needs use_sim:=true (the model needs the simulation limits)')}
+  </xacro:if>
+
+</robot>

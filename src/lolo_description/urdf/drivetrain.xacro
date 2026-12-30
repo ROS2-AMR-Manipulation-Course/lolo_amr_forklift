@@ -1,0 +1,128 @@
+<?xml version="1.0"?>
+<!--
+  Load wheels, steering unit, drive wheel and castors.
+  Which functions are powered, and the transmission, are TBD.
+  Castors are fixed in this version (castor kinematics TBD).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- side: left/right; reflect: +1/-1; mesh_yaw keeps the hub recess
+       orientation by rotating (not mirroring) the single wheel mesh -->
+  <xacro:macro name="load_wheel" params="side reflect mesh_yaw">
+    <link name="load_wheel_${side}_link">
+      <xacro:sim_inertial name="load_wheel_${side}_link"/>
+      <!-- Mesh wheel centre is at (0, load_wheel_mesh_y, 0); bring it to the link origin -->
+      <xacro:colour_visual file="load_wheel.dae"
+                        xyz="0 ${-reflect * load_wheel_mesh_y} 0" rpy="0 0 ${mesh_yaw}"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${load_wheel_radius}" length="${load_wheel_width}"/></geometry>
+      </collision>
+    </link>
+    <joint name="load_wheel_${side}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="load_wheel_${side}_link"/>
+      <origin xyz="0 ${reflect * load_wheel_y} ${load_wheel_z}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <xacro:if value="${use_sim}">
+        <dynamics damping="${sim_limits['load_wheel']['damping']}" friction="0"/>
+      </xacro:if>
+    </joint>
+  </xacro:macro>
+
+  <xacro:load_wheel side="left" reflect="1" mesh_yaw="0"/>
+  <xacro:load_wheel side="right" reflect="-1" mesh_yaw="${pi}"/>
+
+  <!-- Steering unit. No collision: it lies inside the chassis outline -->
+  <link name="steering_link">
+    <xacro:sim_inertial name="steering_link"/>
+    <xacro:colour_visual file="drive_unit.dae"
+                      rpy="0 0 ${drive_module_yaw}"/>
+  </link>
+
+  <!-- Range is TBD: locked at zero unless a preview range is passed in -->
+  <joint name="steering_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="steering_link"/>
+    <origin xyz="${wheelbase} 0 ${drive_axle_z}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <xacro:unless value="${use_sim}">
+      <limit lower="${-steering_preview_range}" upper="${steering_preview_range}" effort="0" velocity="0"/>
+    </xacro:unless>
+    <xacro:if value="${use_sim}">
+      <xacro:property name="s" value="${sim_limits['steering']}"/>
+      <limit lower="${-s['position']}" upper="${s['position']}" effort="${s['effort']}" velocity="${s['velocity']}"/>
+      <dynamics damping="${s['damping']}" friction="0"/>
+    </xacro:if>
+  </joint>
+
+  <link name="drive_wheel_link">
+    <xacro:sim_inertial name="drive_wheel_link"/>
+    <xacro:colour_visual file="drive_wheel.dae"
+                      rpy="0 0 ${drive_module_yaw}"/>
+    <collision>
+      <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+      <geometry><cylinder radius="${drive_wheel_radius}" length="${drive_wheel_width}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="drive_wheel_joint" type="continuous">
+    <parent link="steering_link"/>
+    <child link="drive_wheel_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <xacro:if value="${use_sim}">
+      <limit effort="${sim_limits['drive']['effort']}" velocity="${sim_limits['drive']['velocity']}"/>
+      <dynamics damping="${sim_limits['drive']['damping']}" friction="0"/>
+    </xacro:if>
+  </joint>
+
+  <!-- Display aid only, NOT a mechanical part: the wheel mesh is round with no
+       feature that shows rotation. White stripes on the -Y side face and hub end.
+       A separate link, because RViz drew extra visuals on drive_wheel_link in the
+       wheel's colour. No collision, no mass. -->
+  <xacro:if value="${wheel_marker}">
+    <link name="drive_wheel_marker_link">
+      <visual>
+        <origin xyz="0 ${-drive_wheel_width / 2 - 0.001} 0.084" rpy="0 0 0"/>
+        <geometry><box size="0.018 0.002 0.036"/></geometry>
+        <material name="marker_white"/>
+      </visual>
+      <visual>
+        <!-- hub end face of Main_Wheel STL is at y = -0.110 -->
+        <origin xyz="0 -0.111 0.014" rpy="0 0 0"/>
+        <geometry><box size="0.010 0.002 0.028"/></geometry>
+        <material name="marker_white"/>
+      </visual>
+    </link>
+    <joint name="drive_wheel_marker_joint" type="fixed">
+      <parent link="drive_wheel_link"/>
+      <child link="drive_wheel_marker_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <!-- Both castors use the single exported mesh, translated (not mirrored).
+       Wheel and bracket are one mesh body, so they cannot move separately. -->
+  <xacro:macro name="castor" params="side reflect">
+    <link name="castor_${side}_link">
+      <xacro:sim_inertial name="castor_${side}_link"/>
+      <xacro:colour_visual file="castor.dae"
+                        xyz="${-castor_mesh_x} ${-castor_mesh_y} ${-castor_mesh_z}"/>
+      <!-- Simplified ground-contact shape; the bracket is not covered -->
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${castor_wheel_radius}"/></geometry>
+      </collision>
+    </link>
+    <joint name="castor_${side}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="castor_${side}_link"/>
+      <origin xyz="${castor_x} ${reflect * castor_y} ${castor_z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:castor side="left" reflect="1"/>
+  <xacro:castor side="right" reflect="-1"/>
+
+</robot>

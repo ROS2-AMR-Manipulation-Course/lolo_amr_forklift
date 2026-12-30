@@ -1,0 +1,88 @@
+<?xml version="1.0"?>
+<!--
+  Sensor frames and the safety contact edge (Step 05A).
+  Design and evidence: docs/02_SENSORS.md Part 1 (workspace root).
+
+  NO SENSOR IDENTITY IS CONFIRMED. Types are provisional. Positions are
+  estimated from CAD part shapes and are NOT calibrated measurement points.
+  No data is published here: these are static frames only.
+
+  Poses are in the parent link frame, metres and radians. rpy is the
+  direction of the sensor X axis; positive pitch tilts downward.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Small marker: ball at the frame, bar along its +X axis. Not a sensor
+       size, no collision. A separate link so it can have its own colour. -->
+  <xacro:macro name="sensor_marker" params="name parent material">
+    <xacro:if value="${show_sensor_markers}">
+      <link name="${name}_marker_link">
+        <visual>
+          <geometry><sphere radius="0.02"/></geometry>
+          <material name="${material}"/>
+        </visual>
+        <visual>
+          <origin xyz="0.075 0 0" rpy="0 0 0"/>
+          <geometry><box size="0.15 0.012 0.012"/></geometry>
+          <material name="${material}"/>
+        </visual>
+      </link>
+      <joint name="${name}_marker_joint" type="fixed">
+        <parent link="${parent}"/>
+        <child link="${name}_marker_link"/>
+      </joint>
+    </xacro:if>
+  </xacro:macro>
+
+  <!-- Mounting link plus measurement frame. The offset between them is zero
+       until a datasheet gives the real one (PROVISIONAL). -->
+  <xacro:macro name="mounted_sensor" params="name parent xyz rpy material">
+    <link name="${name}_link"/>
+    <joint name="${name}_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_frame"/>
+    <joint name="${name}_frame_joint" type="fixed">
+      <parent link="${name}_link"/>
+      <child link="${name}_frame"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+    <xacro:sensor_marker name="${name}" parent="${name}_frame" material="${material}"/>
+  </xacro:macro>
+
+  <xacro:include filename="sensors/navigation_lidar.xacro"/>
+  <xacro:include filename="sensors/protection_lidar.xacro"/>
+  <xacro:include filename="sensors/vision_cameras.xacro"/>
+  <!-- Macros only: no confirmed hardware or mounting position -->
+  <xacro:include filename="sensors/tof_sensors.xacro"/>
+  <xacro:include filename="sensors/ultrasonic_sensors.xacro"/>
+  <xacro:include filename="sensors/fork_tip_sensors.xacro"/>
+  <xacro:include filename="sensors/safety_bumper.xacro"/>
+  <xacro:include filename="sensors/imu.xacro"/>
+
+  <!-- ============ Approved instances (2026-11-30) ============ -->
+
+  <!-- Top navigation LiDAR: centre of the CAD cylinder (xyz ESTIMATED),
+       level, zero direction +X (rpy PROVISIONAL) -->
+  <xacro:navigation_lidar name="nav" parent="base_link" xyz="0.2386 0 1.760" rpy="0 0 0"/>
+
+  <!-- Drive-end corner LiDARs: CAD mount axis, middle of the empty space
+       (xyz ESTIMATED); 45 deg outward and upright (rpy PROVISIONAL) -->
+  <xacro:protection_lidar name="front_left" parent="base_link"
+    xyz="0.976 0.327 0.095" rpy="0 0 ${pi / 4}"/>
+  <xacro:protection_lidar name="front_right" parent="base_link"
+    xyz="0.976 -0.327 0.095" rpy="0 0 ${-pi / 4}"/>
+
+  <!-- Fork-centre 3D camera: centre of the CAD faceplate, facing the fork
+       end (ESTIMATED; not an optical centre). Moves with the carriage -->
+  <xacro:depth_camera name="fork" parent="fork_carriage_link"
+    xyz="-0.1895 0 0.1725" rpy="0 0 ${pi}"/>
+
+  <xacro:safety_bumper parent="base_link"/>
+
+  <!-- Virtual IMU (approved 2026-12-01, position PROVISIONAL) -->
+  <xacro:virtual_imu parent="base_link"/>
+
+</robot>

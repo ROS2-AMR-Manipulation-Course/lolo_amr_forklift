@@ -1,0 +1,16 @@
+# Move the forks to a height above the floor (lift supervisor, lolo_controller).
+# fork_height [m]: tine top above the floor = 0.045 + 2 x stage height (PROVISIONAL:
+# CAD offset and two equal stages). Allowed range: 0.045 to 2.045 m (PROVISIONAL).
+float64 fork_height
+# Peak speed of each stage [m/s]. 0 = use the supervisor default. It can only slow the move.
+float64 max_speed
+---
+bool success
+string message
+float64 final_fork_height
+---
+float64 fork_height
+float64 mast_position
+float64 carriage_position
+float64 stage_difference
+string state

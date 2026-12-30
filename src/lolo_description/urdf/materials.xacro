@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!--
+  Colours of the robot are stored in meshes/visual/*.dae
+  (see tools/make_visual_meshes.py). Only the materials below are set in URDF.
+  Display colours only: the CAD files contain no material or colour data.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- see-through chassis mode only: #282828 -->
+  <material name="chassis_black"><color rgba="0.1569 0.1569 0.1569 $(arg chassis_alpha)"/></material>
+  <!-- optional sensor markers -->
+  <material name="marker_green"><color rgba="0.10 0.90 0.20 1.0"/></material>
+  <material name="marker_blue"><color rgba="0.10 0.45 1.00 1.0"/></material>
+  <material name="marker_magenta"><color rgba="1.00 0.10 0.85 1.0"/></material>
+  <material name="marker_cyan"><color rgba="0.10 0.90 0.90 1.0"/></material>
+  <material name="marker_white"><color rgba="0.95 0.95 0.95 1.0"/></material>
+</robot>

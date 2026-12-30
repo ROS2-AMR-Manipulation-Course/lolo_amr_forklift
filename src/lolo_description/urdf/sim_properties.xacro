@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+  Loads the ESTIMATED simulation values (config/*.yaml) and defines the
+  inertial macro. With use_sim:=false the macro adds nothing, so the display
+  model is unchanged.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:if value="${use_sim}">
+    <xacro:property name="inertial_data" scope="global"
+      value="${xacro.load_yaml('$(find lolo_description)/config/inertial_estimates.yaml')}"/>
+    <xacro:property name="sim_limits" scope="global"
+      value="${xacro.load_yaml('$(find lolo_description)/config/sim_limits.yaml')}"/>
+  </xacro:if>
+
+  <xacro:macro name="sim_inertial" params="name">
+    <xacro:if value="${use_sim}">
+      <xacro:property name="d" value="${inertial_data['links'][name]}"/>
+      <xacro:property name="m" value="${d['mass']}"/>
+      <xacro:if value="${d['shape'] == 'box'}">
+        <xacro:property name="a" value="${d['size'][0]}"/>
+        <xacro:property name="b" value="${d['size'][1]}"/>
+        <xacro:property name="c" value="${d['size'][2]}"/>
+        <xacro:inertial_tag m="${m}" com="${d['com']}" ixx="${m * (b*b + c*c) / 12}"
+          iyy="${m * (a*a + c*c) / 12}" izz="${m * (a*a + b*b) / 12}"/>
+      </xacro:if>
+      <xacro:if value="${d['shape'] == 'cylinder_y'}">
+        <xacro:property name="side" value="${m * (3 * d['radius']**2 + d['length']**2) / 12}"/>
+        <xacro:inertial_tag m="${m}" com="${d['com']}" ixx="${side}"
+          iyy="${m * d['radius']**2 / 2}" izz="${side}"/>
+      </xacro:if>
+      <xacro:if value="${d['shape'] == 'cylinder_z'}">
+        <xacro:property name="side" value="${m * (3 * d['radius']**2 + d['length']**2) / 12}"/>
+        <xacro:inertial_tag m="${m}" com="${d['com']}" ixx="${side}"
+          iyy="${side}" izz="${m * d['radius']**2 / 2}"/>
+      </xacro:if>
+      <xacro:if value="${d['shape'] == 'sphere'}">
+        <xacro:property name="i" value="${0.4 * m * d['radius']**2}"/>
+        <xacro:inertial_tag m="${m}" com="${d['com']}" ixx="${i}" iyy="${i}" izz="${i}"/>
+      </xacro:if>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:macro name="inertial_tag" params="m com ixx iyy izz">
+    <inertial>
+      <origin xyz="${com[0]} ${com[1]} ${com[2]}" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia ixx="${ixx}" iyy="${iyy}" izz="${izz}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+</robot>

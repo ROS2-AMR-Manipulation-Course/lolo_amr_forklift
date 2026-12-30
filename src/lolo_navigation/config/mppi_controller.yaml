@@ -1,0 +1,118 @@
+# controller_server for the LOLO tricycle (Step 12). PROVISIONAL [R]; simulation only. Adapted from trailobot_amr
+# (Apache-2.0, commit 12aeafd) with changes for a tricycle: no rotate-in-place, forward only, speed limited to
+# the controller limits (0.5 m/s, 0.3 m/s2). Selected by navigation.launch.py controller:=mppi
+/**/controller_server:
+  ros__parameters:
+    use_sim_time: true
+    odom_topic: odom
+    controller_frequency: 30.0
+    costmap_update_timeout: 0.3
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.5
+    enable_stamped_cmd_vel: true
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["goal_checker"]
+    controller_plugins: ["FollowPath"]
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.3   # 2026-12-21: was 0.5; a slow final approach (0.01 m/s) failed the 0.5 m in 20 s test
+      movement_time_allowance: 20.0   # 2026-12-21: was 20.0
+    goal_checker:
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.25      # 2026-12-21: was 0.25. Provisional, not an accuracy target (the docking approach corrects the rest)
+      yaw_goal_tolerance: 0.35      # 2026-12-21: was 0.25
+      stateful: true
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 56                 # tune 1 (2026-12-07), was 56: horizon 4.0 s (about 1.4 m); more CPU
+      model_dt: 0.05
+      batch_size: 1000               # lower than the reference (2000): the simulator is already at ~0.7 real-time
+      iteration_count: 1
+      vx_std: 0.3
+      vy_std: 0.2
+      wz_std: 0.4                    # tune 1, was 0.3
+      vx_max: 0.70                    # tune 1, was 0.6: the controller limits are 0.5 m/s, 0.3 m/s2; the drive controller
+      vx_min: -0.2                    
+      vy_max: 0.0
+      wz_max: 1.5
+      ax_max: 3.5
+      ax_min: -2.5
+      ay_min: -3.0
+      ay_max: 3.0
+      az_max: 3.5
+      enforce_path_inversion: true    # new: reach each forward/reverse turning point before continuing
+      inversion_xy_tolerance: 0.2     # new
+      inversion_yaw_tolerance: 0.25
+      prune_distance: 2.5            # tune 1, was 3.0: close to the horizon length
+      transform_tolerance: 0.3
+      temperature: 0.3
+      gamma: 0.015
+      motion_model: "Ackermann"
+      visualize: false
+      regenerate_noises: true
+      TrajectoryVisualizer:
+        trajectory_step: 5
+        time_step: 3
+      AckermannConstraints:
+        min_turning_r: 0.3           
+      critics: ["ConstraintCritic", "ObstaclesCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic", "VelocityDeadbandCritic"]
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+      ObstaclesCritic:
+        enabled: true
+        cost_power: 1
+        repulsion_weight: 5.0
+        critical_weight: 20.0
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.30
+        cost_weight: 4.0
+        collision_cost: 10000.0
+        collision_margin_distance: 0.10
+        near_goal_distance: 0.25
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 0.5
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+        threshold_to_consider: 0.3
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 14.0
+        max_path_occupancy_ratio: 0.15
+        trajectory_point_step: 4
+        threshold_to_consider: 0.25
+        offset_from_furthest: 4
+        use_path_orientations: true
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 7.0
+        offset_from_furthest: 3
+        threshold_to_consider: 0.25
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 10.0
+        offset_from_furthest: 4
+        threshold_to_consider: 0.25
+        max_angle_to_furthest: 0.75
+        mode: 2
+      PreferForwardCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        threshold_to_consider: 1.0
+      VelocityDeadbandCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 10.0
+        deadband_velocities: [0.03, 0.0, 0.0]

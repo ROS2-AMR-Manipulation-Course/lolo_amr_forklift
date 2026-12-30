@@ -1,0 +1,28 @@
+# PS4 mapping (Step 08 Phase 2). PROVISIONAL. Not a safety function.
+# Indices from the raw js0 press test (2026-12-03). Signs are DERIVED (joy_node inverts
+# the raw sign) and must be confirmed with `ros2 topic echo /joy`.
+joy_teleop:
+  ros__parameters:
+    axis_speed: 1        # left stick Y; stick up = +1 in /joy (derived)
+    axis_steer: 0        # LEFT stick X (verified by the js0 test: right = +32767 raw);
+                         # moved back to the left stick by your request (was right stick 3).
+                         # Stick LEFT = +1 in /joy (derived)
+    axis_dpad_y: 7       # D-pad Y; up = +1 in /joy (derived)
+    axis_dpad_x: 6       # D-pad X: robot selection, multi-robot only (derived: left = +1)
+    sign_dpad_x: 1.0
+    # Multi-robot: list of robot ids, set by launch/teleop.launch.py robot_ids:=a,b.
+    # Default [''] = one robot with the old names. D-pad left/right selects while disarmed.
+    sign_speed: 1.0
+    sign_steer: 1.0
+    sign_dpad: 1.0
+    button_enable: 7     # R2 digital, deadman (changed from Cross = 0 by your request).
+                         # Index 7 is UNTESTED: standard layout has L2 = 6, R2 = 7, but the
+                         # reference README lists R2 = 6. Verify with /joy buttons.
+    button_stop: 1       # Circle, latched stop
+    button_slow: 4       # L1
+    button_normal: 5     # R1
+    button_arm: 9        # Options, arm / disarm (claim service comes with the mux)
+    deadzone: 0.10       # observed stick rest noise is about 0.016
+    dpad_threshold: 0.5
+    joy_timeout: 0.3     # s without /joy: zero command, disarm
+    publish_rate: 20.0   # Hz

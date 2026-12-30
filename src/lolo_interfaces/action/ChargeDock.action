@@ -1,0 +1,18 @@
+# Dock at a charging station and confirm that charging has started (lolo_docking, charge_manager):
+# drive to the staging pose, check the localisation, dock, wait for a steady charging current.
+# After a failed dock it backs out (undock) and tries again, up to max_retries times.
+# One station only, not a mission: when to charge belongs to lolo_task_manager.
+string dock_id            # key in the dock database, a charging dock (e.g. charging_station_front)
+bool skip_navigation      # false (default): first drive to the staging pose with Nav2; true: the robot is already there
+int32 max_retries         # retries after a failed dock; -1 = the node's default_retries parameter (2)
+---
+bool success
+string state              # DONE, or the step that failed or was cancelled (see feedback)
+string message            # what happened and what to check
+int32 attempts            # docking attempts made
+float32 charging_current  # A, last battery_state current; NaN if none was received
+---
+string state              # VALIDATING | NAVIGATING | GATE | DOCKING | CONFIRMING | UNDOCKING | DONE
+string message
+float32 progress          # 0.0 to 1.0, by completed steps of the current attempt
+int32 attempt             # 1 for the first attempt

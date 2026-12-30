@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!--
+  LOLO AMR Forklift: shared dimensions. Units: metres, radians.
+  Source and design: docs/01_ROBOT_DESCRIPTION.md Part 1 (workspace root).
+
+  Tags: [V] read from a drawing or measured on a CAD mesh
+        [D] derived/interpreted from CAD geometry: PROVISIONAL
+        TBD unknown. No value is invented.
+  CAD values are design geometry, not hardware measurements.
+
+  "CAD frame" = coordinate frame of the assembly STL files (mm there).
+  base_link is placed at the CAD origin.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="mesh_dir" value="package://lolo_description/meshes"/>
+  <!-- Original STL files are in millimetres [V] -->
+  <xacro:property name="cad_mesh_scale" value="0.001 0.001 0.001"/>
+
+  <!-- Ground: base_link height above the ground [D] -->
+  <xacro:property name="ground_offset" value="0.10635"/>
+
+  <!-- Load wheels: diameter, width [V]; axle position [D] -->
+  <xacro:property name="load_wheel_radius" value="0.100"/>
+  <xacro:property name="load_wheel_width" value="0.080"/>
+  <xacro:property name="load_wheel_y" value="0.390"/>
+  <xacro:property name="load_wheel_z" value="-0.00635"/>
+  <!-- Y position of the wheel centre inside Big_Wheel STL [V] -->
+  <xacro:property name="load_wheel_mesh_y" value="0.390"/>
+
+  <!-- Drive wheel: diameter, width [V]; steering axis x and axle height [D] -->
+  <xacro:property name="drive_wheel_radius" value="0.105"/>
+  <xacro:property name="drive_wheel_width" value="0.080"/>
+  <xacro:property name="wheelbase" value="0.804"/>
+  <xacro:property name="drive_axle_z" value="-0.00135"/>
+  <!-- Yaw of the drive-module meshes: TBD (bracket side). 0 = as exported -->
+  <xacro:property name="drive_module_yaw" value="0.0"/>
+
+  <!-- Castors: diameter, width, spacing [V]; link origin = wheel axle [D] -->
+  <xacro:property name="castor_wheel_radius" value="0.050"/>
+  <xacro:property name="castor_x" value="0.7752"/>
+  <xacro:property name="castor_y" value="0.3255"/>
+  <xacro:property name="castor_z" value="-0.05635"/>
+  <!-- Wheel-axle position inside Castor_Wheel STL (modelled on -Y side) [V] -->
+  <xacro:property name="castor_mesh_x" value="0.7752"/>
+  <xacro:property name="castor_mesh_y" value="-0.3255"/>
+  <xacro:property name="castor_mesh_z" value="-0.05635"/>
+
+  <!-- Mast: chain reeving makes the carriage move 1:1 relative to the
+       inner mast, so 2:1 relative to base_link [D] -->
+  <xacro:property name="carriage_mimic_multiplier" value="1.0"/>
+  <!-- Lift cylinder axis [V] -->
+  <xacro:property name="cylinder_x" value="0.0509"/>
+  <xacro:property name="cylinder_y" value="0.2478"/>
+  <xacro:property name="barrel_radius" value="0.035"/>
+  <xacro:property name="rod_radius" value="0.020"/>
+
+  <!-- Forks, CAD frame at the exported (assumed lowest) pose [V] -->
+  <xacro:property name="fork_load_face_x" value="-0.194"/>
+  <xacro:property name="fork_tip_x" value="-1.264"/>
+  <xacro:property name="fork_top_z" value="-0.06135"/>
+  <xacro:property name="fork_bottom_z" value="-0.09635"/>
+  <xacro:property name="fork_inner_y" value="0.175"/>
+  <xacro:property name="fork_outer_y" value="0.275"/>
+  <!-- Rear end of the simple blade box; the tapered tip hull starts here -->
+  <xacro:property name="fork_taper_x" value="-0.800"/>
+
+</robot>

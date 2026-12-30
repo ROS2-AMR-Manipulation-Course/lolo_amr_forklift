@@ -1,0 +1,17 @@
+# ALL VALUES ARE ESTIMATES for Gazebo simulation only (Step 06B, approved 2026-11-30).
+# They are NOT from the CAD, NOT measured and NOT robot specifications.
+# The masses in the CAD file names are default material values and are not used.
+# Replace them with measurements when available.
+# Units: kg, m. com is in the link frame. Inertia is computed from the primitive
+# shape, about the centre of mass, axes aligned with the link frame.
+links:
+  base_link:             {mass: 500.0, com: [0.45, 0.0, 0.254], shape: box, size: [1.00, 0.82, 0.70]}  # ESTIMATE
+  steering_link:         {mass: 30.0, com: [0.0, 0.0, 0.075], shape: cylinder_z, radius: 0.22, length: 0.15}  # ESTIMATE
+  drive_wheel_link:      {mass: 8.0, com: [0.0, 0.0, 0.0], shape: cylinder_y, radius: 0.105, length: 0.080}  # ESTIMATE
+  load_wheel_left_link:  {mass: 8.0, com: [0.0, 0.0, 0.0], shape: cylinder_y, radius: 0.100, length: 0.080}  # ESTIMATE
+  load_wheel_right_link: {mass: 8.0, com: [0.0, 0.0, 0.0], shape: cylinder_y, radius: 0.100, length: 0.080}  # ESTIMATE
+  castor_left_link:      {mass: 2.0, com: [0.0, 0.0, 0.0], shape: sphere, radius: 0.050}  # ESTIMATE
+  castor_right_link:     {mass: 2.0, com: [0.0, 0.0, 0.0], shape: sphere, radius: 0.050}  # ESTIMATE
+  mast_inner_link:       {mass: 60.0, com: [-0.03, 0.0, 0.824], shape: box, size: [0.17, 0.54, 1.65]}  # ESTIMATE
+  fork_carriage_link:    {mass: 70.0, com: [-0.35, 0.0, 0.124], shape: box, size: [0.60, 0.90, 0.60]}  # ESTIMATE
+# Total 688 kg

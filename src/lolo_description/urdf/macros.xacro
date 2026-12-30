@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Visual from an original CAD STL (millimetres, scaled to metres) -->
+  <xacro:macro name="cad_visual" params="file material xyz:='0 0 0' rpy:='0 0 0'">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry>
+        <mesh filename="${mesh_dir}/stl/${file}" scale="${cad_mesh_scale}"/>
+      </geometry>
+      <material name="${material}"/>
+    </visual>
+  </xacro:macro>
+
+  <!-- Coloured display mesh (metres, colours stored in the file, no URDF
+       material). Made from the CAD STL by tools/make_visual_meshes.py.
+       visual_set is visual (RViz) or visual_gazebo (use_sim) -->
+  <xacro:macro name="colour_visual" params="file xyz:='0 0 0' rpy:='0 0 0'">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry><mesh filename="${mesh_dir}/${visual_set}/${file}"/></geometry>
+    </visual>
+  </xacro:macro>
+
+  <!-- Collision box given by its min/max extents in the link frame -->
+  <xacro:macro name="box_extents" params="name x0 x1 y0 y1 z0 z1">
+    <collision name="${name}">
+      <origin xyz="${(x0 + x1) / 2} ${(y0 + y1) / 2} ${(z0 + z1) / 2}" rpy="0 0 0"/>
+      <geometry><box size="${x1 - x0} ${y1 - y0} ${z1 - z0}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- The same box on both sides; y0/y1 are the +Y side, 0 < y0 < y1 -->
+  <xacro:macro name="box_pair" params="name x0 x1 y0 y1 z0 z1">
+    <xacro:box_extents name="${name}_left" x0="${x0}" x1="${x1}" y0="${y0}" y1="${y1}" z0="${z0}" z1="${z1}"/>
+    <xacro:box_extents name="${name}_right" x0="${x0}" x1="${x1}" y0="${-y1}" y1="${-y0}" z0="${z0}" z1="${z1}"/>
+  </xacro:macro>
+
+  <!-- Vertical (Z axis) cylinder between two heights -->
+  <xacro:macro name="z_cylinder" params="name x y radius z0 z1">
+    <collision name="${name}">
+      <origin xyz="${x} ${y} ${(z0 + z1) / 2}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${radius}" length="${z1 - z0}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+</robot>

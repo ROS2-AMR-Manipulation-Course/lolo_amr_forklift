@@ -1,0 +1,16 @@
+# Task manager (docs/12_TASK_MANAGER.md). Times in seconds of ROS time; all values are ESTIMATES.
+/**/task_manager:
+  ros__parameters:
+    use_sim_time: true
+    charge_stations: ["charging_station_front"]
+    station:
+      charging_station_front:
+        undock_action: undock_robot_front     # server that docked there
+        dock_type: charging_front
+    time_limit:                                # 0.0 = no limit: wait for the action result, or cancel the mission
+      goto: 0.0
+      pick: 0.0
+      drop: 0.0
+      charge: 0.0
+      undock: 150.0
+    cancel_timeout: 30.0

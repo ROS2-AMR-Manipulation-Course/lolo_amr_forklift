@@ -1,0 +1,97 @@
+# Step 06C sensor view. Sensor topics are best effort: keep that setting.
+# Camera images: ros2 run rqt_image_view rqt_image_view
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+- Class: rviz_common/Time
+  Name: Time
+Visualization Manager:
+  Class: ''
+  Global Options:
+    Fixed Frame: odom
+    Background Color: 48; 48; 48
+    Frame Rate: 30
+  Displays:
+  - Class: rviz_default_plugins/Grid
+    Name: Grid
+    Enabled: true
+    Cell Size: 1
+    Plane Cell Count: 20
+  - Class: rviz_default_plugins/RobotModel
+    Name: Robot
+    Enabled: true
+    Description Source: Topic
+    Description Topic:
+      Value: /robot_description
+      Depth: 1
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Durability Policy: Transient Local
+  - Class: rviz_default_plugins/LaserScan
+    Name: Top LiDAR (/scan)
+    Enabled: true
+    Topic:
+      Value: /scan
+      Depth: 5
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Style: Flat Squares
+    Size (m): 0.04
+    Color Transformer: FlatColor
+    Color: 80; 255; 80
+  - Class: rviz_default_plugins/LaserScan
+    Name: Front left LiDAR
+    Enabled: true
+    Topic:
+      Value: /scan_front_left
+      Depth: 5
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Style: Flat Squares
+    Size (m): 0.04
+    Color Transformer: FlatColor
+    Color: 80; 160; 255
+  - Class: rviz_default_plugins/LaserScan
+    Name: Front right LiDAR
+    Enabled: true
+    Topic:
+      Value: /scan_front_right
+      Depth: 5
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Style: Flat Squares
+    Size (m): 0.04
+    Color Transformer: FlatColor
+    Color: 255; 160; 40
+  - Class: rviz_default_plugins/PointCloud2
+    Name: Camera point cloud (full only)
+    Enabled: true
+    Topic:
+      Value: /camera_fork/depth/points
+      Depth: 5
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Style: Points
+    Size (Pixels): 2
+    Color Transformer: RGB8
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Target Frame: base_footprint
+      Distance: 9.0
+      Pitch: 0.75
+      Yaw: 0.9
+      Focal Point:
+        X: -0.5
+        Y: 0.0
+        Z: 0.3
+Window Geometry:
+  Width: 1400
+  Height: 900

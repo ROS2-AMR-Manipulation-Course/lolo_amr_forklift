@@ -1,0 +1,28 @@
+# Lift supervisor (Step 07 Phase 2). ALL VALUES ARE ESTIMATED; none is a hardware value.
+# Not a safety function. Real values need the lift actuator and mechanical data.
+# '/**' = any node name or namespace: one file serves /lift_supervisor and /<robot_id>/lift_supervisor
+/**:
+  ros__parameters:
+    stage_joints: [mast_lift_joint, fork_carriage_joint]
+    min_position: 0.0            # m per stage (PROVISIONAL, your value)
+    max_position: 1.0            # m per stage (PROVISIONAL, your value)
+    # PEAK speed of each stage. The trajectory controller's spline peaks at up to
+    # 1.875 x the average, so the goal time is 1.875 x distance / max_speed.
+    # Below the 0.05 m/s mast limit in the ros2_control interface (ESTIMATED).
+    max_speed: 0.08              # m/s
+    profile_factor: 1.875
+    min_duration: 2.0            # s
+    max_stage_difference: 0.02   # m (ESTIMATED; mechanical tolerance TBD)
+    joint_state_timeout: 0.5     # s
+    trajectory_action: fork_controller/follow_joint_trajectory   # relative: resolved in the node namespace
+    joint_states_topic: joint_states
+    # Emergency-stop input (read only). Off in Gazebo: no simulated source yet.
+    # Unknown or stale state counts as active. See docs/04_ROS2_CONTROL.md Part 6
+    estop_enabled: false
+    estop_joint: safety
+    estop_interface: estop_active
+    estop_state_timeout: 1.0     # s
+    # Preferred emergency-stop input: SafetyState from lolo_safety (needs the motion gate).
+    safety_state_enabled: false
+    safety_state_topic: lolo_safety/state
+    fork_height_offset: 0.045    # m, tine top above floor at zero lift (PROVISIONAL, CAD)

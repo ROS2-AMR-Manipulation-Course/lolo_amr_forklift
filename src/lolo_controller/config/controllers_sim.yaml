@@ -1,0 +1,19 @@
+# GAZEBO overlay (Step 07 Phase 1). Load AFTER controllers.yaml. Holds only what is
+# specific to simulation: simulation time and the gz_ros2_control plugin settings.
+gz_ros_control:
+  ros__parameters:
+    # position command -> velocity command = gain x error x update rate
+    position_proportional_gain: 0.3   # 2026-12-21: was 0.1; steering lead at 1 rad/s drops from about 0.1 to 0.03 rad. Check for steering oscillation
+    hold_joints: true
+
+controller_manager:
+  ros__parameters:
+    use_sim_time: true
+
+tricycle_controller:
+  ros__parameters:
+    use_sim_time: true
+
+fork_controller:
+  ros__parameters:
+    use_sim_time: true

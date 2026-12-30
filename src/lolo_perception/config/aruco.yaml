@@ -1,0 +1,8 @@
+# ArUco detection on the fork camera. Simulation values, provisional.
+/**/aruco_node:
+  ros__parameters:
+    marker_size: 0.06                  # m, black square on the pallet centre block (models/pallet_aruco_*)
+    aruco_dictionary_id: DICT_4X4_100  # as in the reference
+    target_marker_id: -1               # pallet number; -1 = no aruco_dock_pose. ros2 param set /aruco_node target_marker_id 8
+    min_dock_markers: 2                # of the pallet's three; one marker alone gives a poor angle
+    publish_tf: true                   # TF frame aruco_<id> below the camera optical frame

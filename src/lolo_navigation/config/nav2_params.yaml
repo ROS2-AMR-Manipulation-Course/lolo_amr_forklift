@@ -1,0 +1,316 @@
+# LOLO navigation (Step 12, stage N1). ALL VALUES PROVISIONAL [R] unless tagged. Simulation only.
+# Structure adapted from trailobot_amr/src/trailobot_navigation (Apache-2.0, commit 12aeafd) and the
+# Nav2 1.3.13 default parameters; values changed for the LOLO tricycle. Not a safety function.
+# Node keys '/**/<node>' match the node in any namespace (root and /<robot_id>).
+# Controller plugin parameters live in rpp_controller.yaml, mppi_controller.yaml or vp_controller.yaml
+# (chosen by launch argument controller:=rpp|mppi|vp).
+#
+# Footprint [D]: enclosing rectangle of the CAD mesh bounds in base_footprint (docs/01_ROBOT_DESCRIPTION.md,
+# x -1.264..1.109, y +-0.459) plus 0.05 m margin [R]. The forks trail at the rear (-x). Loaded footprint: TBD.
+/**/bt_navigator:
+  ros__parameters:
+    use_sim_time: true
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: odom
+    transform_tolerance: 0.3        # >= AMCL transform_tolerance (0.3 s, post-dated map->odom)
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    navigators: ['navigate_to_pose']
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator" # In Iron and older versions, "/" was used instead of "::"
+   
+    # default_nav_to_pose_bt_xml is set by the launch file (lolo_navigation/behavior_trees/navigate_no_spin.xml)
+    error_code_names:
+      - compute_path_error_code
+      - follow_path_error_code
+      - compute_route_error_code   # route behavior tree only
+      - smoother_error_code        # route behavior tree only
+
+/**/local_costmap/local_costmap:
+  ros__parameters:
+    use_sim_time: true
+    update_frequency: 5.0
+    publish_frequency: 2.0
+    global_frame: odom
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.3
+    rolling_window: true
+    width: 8
+    height: 8
+    resolution: 0.05
+    footprint: "[[1.16, 0.51], [1.16, -0.51], [-1.31, -0.51], [-1.31, 0.51]]"
+    plugins: ["obstacle_layer", "inflation_layer"]
+    obstacle_layer:
+      plugin: "nav2_costmap_2d::ObstacleLayer"
+      enabled: true
+      observation_sources: scan_nav scan_front_left scan_front_right
+      scan_nav:
+        topic: /scan
+        data_type: "LaserScan"
+        marking: true
+        clearing: true
+        max_obstacle_height: 2.0
+        obstacle_max_range: 10.0
+        obstacle_min_range: 0.30
+        raytrace_max_range: 12.0
+        raytrace_min_range: 0.0
+      scan_front_left:
+        topic: /scan_front_left
+        data_type: "LaserScan"
+        marking: true
+        clearing: true
+        max_obstacle_height: 2.0
+        obstacle_max_range: 10.0
+        obstacle_min_range: 0.30
+        raytrace_max_range: 12.0
+        raytrace_min_range: 0.0
+      scan_front_right:
+        topic: /scan_front_right
+        data_type: "LaserScan"
+        marking: true
+        clearing: true
+        max_obstacle_height: 2.0
+        obstacle_max_range: 10.0
+        obstacle_min_range: 0.30
+        raytrace_max_range: 12.0
+        raytrace_min_range: 0.0
+        
+    inflation_layer:
+      plugin: "nav2_costmap_2d::InflationLayer"
+      cost_scaling_factor: 3.5
+      inflation_radius: 0.65
+    always_send_full_costmap: true
+
+/**/global_costmap/global_costmap:
+  ros__parameters:
+    use_sim_time: true
+    update_frequency: 5.0
+    publish_frequency: 1.0
+    global_frame: map
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.3
+    resolution: 0.05
+    track_unknown_space: false
+    footprint: "[[1.16, 0.51], [1.16, -0.51], [-1.31, -0.51], [-1.31, 0.51]]"
+    plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
+    static_layer:
+      plugin: "nav2_costmap_2d::StaticLayer"
+      map_subscribe_transient_local: true
+      map_topic: /map
+    obstacle_layer:
+      plugin: "nav2_costmap_2d::ObstacleLayer"
+      enabled: true
+      observation_sources: scan_nav scan_front_left scan_front_right
+      scan_nav:
+        topic: /scan
+        data_type: "LaserScan"
+        marking: true
+        clearing: true
+        max_obstacle_height: 2.0
+        obstacle_max_range: 10.0
+        obstacle_min_range: 0.30
+        raytrace_max_range: 12.0
+        raytrace_min_range: 0.0
+      scan_front_left:
+        topic: /scan_front_left
+        data_type: "LaserScan"
+        marking: true
+        clearing: true
+        max_obstacle_height: 2.0
+        obstacle_max_range: 10.0
+        obstacle_min_range: 0.30
+        raytrace_max_range: 12.0
+        raytrace_min_range: 0.0
+      scan_front_right:
+        topic: /scan_front_right
+        data_type: "LaserScan"
+        marking: true
+        clearing: true
+        max_obstacle_height: 2.0
+        obstacle_max_range: 10.0
+        obstacle_min_range: 0.30
+        raytrace_max_range: 12.0
+        raytrace_min_range: 0.0
+        
+    inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        enabled: true
+        inflation_radius: 1.75
+        cost_scaling_factor: 2.5
+        inflate_unknown: false
+        inflate_around_unknown: true
+
+    always_send_full_costmap: true
+
+# Behavior server: ONLY Wait (needed by the recovery tree). No Spin (rotation in place is TBD) and no BackUp
+# (no rear sensing yet). Its cmd_vel output is unused (Wait does not move the robot).
+/**/behavior_server:
+  ros__parameters:
+    use_sim_time: true
+    local_costmap_topic: /local_costmap/costmap_raw
+    global_costmap_topic: /global_costmap/costmap_raw
+    local_footprint_topic: /local_costmap/published_footprint
+    global_footprint_topic: /global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["wait"]
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.3
+    enable_stamped_cmd_vel: true
+
+# Smac Hybrid-A*: respects the turning radius; forward-only (DUBIN) first. Reverse (REEDS_SHEPP) is TBD:
+# no rear sensing yet. minimum_turning_radius is a chosen, conservative value, NOT the real minimum
+# (real steering range and radius are TBD; the sim steering limit is +-90 deg).
+/**/planner_server:
+  ros__parameters:
+    use_sim_time: true
+    expected_planner_frequency: 1.0
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_smac_planner::SmacPlannerHybrid"
+      downsample_costmap: false           # whether or not to downsample the map
+      downsampling_factor: 1              # multiplier for the resolution of the costmap layer (e.g. 2 on a 5cm costmap would be 10cm)
+      tolerance: 0.4                     # dist-to-goal heuristic cost (distance) for valid tolerance endpoints if exact goal cannot be found.
+      allow_unknown: true                 # allow traveling in unknown space
+      max_iterations: 1000000             # maximum total iterations to search for before failing (in case unreachable), set to -1 to disable
+      max_on_approach_iterations: 1000    # Maximum number of iterations after within tolerances to continue to try to find exact solution
+      max_planning_time: 5.0              # max time in s for planner to plan, smooth
+      motion_model_for_search: "DUBIN"    # Hybrid-A* Dubin, Redds-Shepp
+      angle_quantization_bins: 72         # Number of angle bins for search
+      analytic_expansion_ratio: 5.0       # The ratio to attempt analytic expansions during search for final approach.
+      analytic_expansion_max_length: 3.0  # For Hybrid/Lattice nodes: The maximum length of the analytic expansion to be considered valid to prevent unsafe shortcutting
+      analytic_expansion_max_cost: 200.0  # The maximum single cost for any part of an analytic expansion to contain and be valid, except when necessary on approach to goal
+      analytic_expansion_max_cost_override: false  #  Whether or not to override the maximum cost setting if within critical distance to goal (ie probably required)
+      minimum_turning_radius: 0.6        # minimum turning radius in m of path / vehicle
+      reverse_penalty: 4.5                # Penalty to apply if motion is reversing, must be => 1
+      change_penalty: 0.3                 # Penalty to apply if motion is changing directions (L to R), must be >= 0
+      non_straight_penalty: 1.2           # Penalty to apply if motion is non-straight, must be => 1
+      cost_penalty: 1.5                   # Penalty to apply to higher cost areas when adding into the obstacle map dynamic programming distance expansion heuristic. This drives the robot more towards the center of passages. A value between 1.3 - 3.5 is reasonable.
+      retrospective_penalty: 0.015
+      lookup_table_size: 20.0             # Size of the dubin/reeds-sheep distance window to cache, in meters.
+      cache_obstacle_heuristic: false     # Cache the obstacle map dynamic programming distance expansion heuristic between subsequent replannings of the same goal location. Dramatically speeds up replanning performance (40x) if costmap is largely static.
+      debug_visualizations: false         # For Hybrid nodes: Whether to publish expansions on the /expansions topic as an array of poses (the orientation has no meaning) and the path's footprints on the /planned_footprints topic. WARNING: heavy to compute and to display, for debug only as it degrades the performance.
+      use_quadratic_cost_penalty: False
+      downsample_obstacle_heuristic: True
+      allow_primitive_interpolation: False
+      coarse_search_resolution: 4         # Number of bins to skip when doing a coarse search for the path. Only used for all_direction goal heading mode.
+      goal_heading_mode: "DEFAULT"        # DEFAULT, BIDIRECTIONAL, ALL_DIRECTION
+      smooth_path: True                   # If true, does a simple and quick smoothing post-processing to the path
+
+      smoother:
+        max_iterations: 1000
+        w_smooth: 0.3
+        w_data: 0.2
+        tolerance: 1.0e-10
+        do_refinement: true
+        refinement_num: 2
+
+/**/smoother_server:
+  ros__parameters:
+    use_sim_time: True
+    robot_base_frame: base_link
+    transform_tolerance: 0.1
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      max_its: 1000
+      do_refinement: True
+      # w_data pulls the smoothed path back toward the original route
+      # points; w_smooth pulls it toward a smoother curve (i.e. away from
+      # the original points). Raised w_data / lowered w_smooth from
+      # library defaults (~0.2/0.3) so this second smoothing pass doesn't
+      # add its own extra corner-cutting on top of route_server's own
+      # smoothing_radius.
+
+# Route server (docs/08_NAVIGATION.md). Started only with use_route_server:=true. ALL VALUES PROVISIONAL [R],
+# NOT tested. Plans on the lane graph; graph_filepath is set by the launch file (config/route/warehouse_v2.geojson).
+# The operations run only during compute_and_track_route, not during compute_route.
+/**/route_server:
+  ros__parameters:
+    use_sim_time: true
+    base_frame: base_footprint
+    route_frame: map
+    global_frame: map       # costmap frame for the nearest-node search; defaults to `map`, so it must be namespaced too
+    path_density: 0.05
+    smooth_corners: true
+    smoothing_radius: 1.0
+    costmap_topic: global_costmap/costmap_raw
+    graph_file_loader: "GeoJsonGraphFileLoader"
+    GeoJsonGraphFileLoader:
+      plugin: "nav2_route::GeoJsonGraphFileLoader"
+    edge_cost_functions: ["DistanceScorer", "CostmapScorer", "DynamicEdgesScorer"]
+    DistanceScorer:
+      plugin: "nav2_route::DistanceScorer"
+    CostmapScorer:
+      plugin: "nav2_route::CostmapScorer"
+    DynamicEdgesScorer:
+      plugin: "nav2_route::DynamicEdgesScorer"
+    operations: ["AdjustSpeedLimit", "ReroutingService"]
+    AdjustSpeedLimit:
+      plugin: "nav2_route::AdjustSpeedLimit"
+    ReroutingService:
+      plugin: "nav2_route::ReroutingService"
+
+# Command chain: controller (stamped) -> cmd_vel_nav -> smoother -> cmd_vel_smoothed -> collision_monitor
+# -> lolo_teleop/nav/cmd_vel (teleop_mux) -> lolo_safety/cmd_vel_in (motion gate input). Limits match the controller (0.3 m/s2 accel, 0.5 m/s2 decel).
+/**/velocity_smoother:
+  ros__parameters:
+    use_sim_time: true
+    smoothing_frequency: 20.0
+    scale_velocities: false
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.8, 0.0, 1.5]
+    min_velocity: [-0.8, 0.0, -1.5]      
+    max_accel: [1.5, 0.0, 3.0]
+    max_decel: [-1.5, 0.0, -3.0]
+    odom_topic: odom
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+    enable_stamped_cmd_vel: true
+
+# Software collision approach check on /scan. NOT a safety function and no replacement for the
+# hardware emergency stop. The footprint is an explicit polygon (same as the costmaps).
+/**/collision_monitor:
+  ros__parameters:
+    use_sim_time: true
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    cmd_vel_in_topic: cmd_vel_smoothed
+    cmd_vel_out_topic: lolo_teleop/nav/cmd_vel   # teleop_mux input: manual control wins there
+    state_topic: collision_monitor_state
+    transform_tolerance: 0.3
+    source_timeout: 1.0
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    enable_stamped_cmd_vel: true
+    polygons: ["FootprintApproach", "SlowdownZone"]
+    FootprintApproach:
+      type: "polygon"
+      action_type: "approach"
+      footprint_topic: /local_costmap/published_footprint
+      time_before_collision: 1.5
+      simulation_time_step: 0.1
+      min_points: 6
+      visualize: true
+      enabled: true
+    SlowdownZone:
+      type: "polygon"
+      points: "[[1.36, 0.71], [1.36, -0.71], [-1.51, -0.71], [-1.51, 0.71]]"
+      action_type: "slowdown"
+      slowdown_ratio: 0.35
+      min_points: 6
+      visualize: True
+      enabled: True
+    
+    observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: /scan
+      enabled: true

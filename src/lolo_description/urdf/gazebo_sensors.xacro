@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic sensors (Step 06C). Included only with use_sim:=true and
+  sensor_profile light or full. Values: config/sim_sensors.yaml (simulation
+  choices). No sensor identity on LOLO is confirmed.
+  Gazebo merges the fixed sensor links into their parent but keeps the sensor
+  pose; gz_frame_id keeps the ROS frame name (SDF warns about this element).
+  The worlds must load the gz-sim sensors, imu and contact systems.
+  Gazebo topics are under /lolo (robot_id empty) or /<robot_id>; ROS names are set by
+  lolo_gazebo. With robot_id the sensor frame_id values carry the prefix "<robot_id>/".
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="sensor_cfg"
+    value="${xacro.load_yaml('../config/sim_sensors.yaml')[sensor_profile]}"/>
+
+  <!-- 2D scan: angles from -fov/2 about +Z, zero along the frame +X.
+       For 360 degrees the last ray stops one step before the first. -->
+  <xacro:macro name="gz_lidar_2d" params="name cfg">
+    <xacro:property name="step" value="${cfg['fov'] / cfg['samples']}"/>
+    <xacro:property name="first" value="${-cfg['fov'] / 2}"/>
+    <xacro:property name="last"
+      value="${cfg['fov'] / 2 - step if cfg['fov'] > 6.28 else cfg['fov'] / 2}"/>
+    <gazebo reference="${name}_frame">
+      <sensor name="${name}" type="gpu_lidar">
+        <gz_frame_id>${fpre}${name}_frame</gz_frame_id>
+        <topic>${gz_ns}/${name}</topic>
+        <always_on>true</always_on>
+        <update_rate>${cfg['rate']}</update_rate>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>${cfg['samples']}</samples>
+              <resolution>1</resolution>
+              <min_angle>${first}</min_angle>
+              <max_angle>${last}</max_angle>
+            </horizontal>
+          </scan>
+          <range><min>${cfg['min']}</min><max>${cfg['max']}</max></range>
+          <noise><type>gaussian</type><mean>0</mean><stddev>${cfg['noise']}</stddev></noise>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:gz_lidar_2d name="lidar_nav" cfg="${sensor_cfg['lidar_nav']}"/>
+  <xacro:gz_lidar_2d name="lidar_front_left" cfg="${sensor_cfg['lidar_corner']}"/>
+  <xacro:gz_lidar_2d name="lidar_front_right" cfg="${sensor_cfg['lidar_corner']}"/>
+
+  <!-- One RGB-D device. Images and camera info use the optical frame. The
+       sensor itself looks along +X of camera_fork_link. -->
+  <xacro:if value="${sensor_cfg['camera']['enabled']}">
+    <xacro:property name="cam" value="${sensor_cfg['camera']}"/>
+    <gazebo reference="camera_fork_link">
+      <sensor name="camera_fork" type="rgbd_camera">
+        <gz_frame_id>${fpre}camera_fork_link</gz_frame_id>
+        <topic>${gz_ns}/camera_fork</topic>
+        <always_on>true</always_on>
+        <update_rate>${cam['rate']}</update_rate>
+        <camera>
+          <optical_frame_id>${fpre}camera_fork_optical_frame</optical_frame_id>
+          <horizontal_fov>${cam['horizontal_fov']}</horizontal_fov>
+          <image>
+            <width>${cam['width']}</width>
+            <height>${cam['height']}</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip><near>${cam['clip_near']}</near><far>${cam['clip_far']}</far></clip>
+          <depth_camera>
+            <clip><near>${cam['depth_near']}</near><far>${cam['depth_far']}</far></clip>
+          </depth_camera>
+          <noise><type>gaussian</type><mean>0</mean><stddev>${cam['noise']}</stddev></noise>
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+
+  <!-- Virtual IMU (PROVISIONAL position) -->
+  <xacro:macro name="imu_noise" params="stddev">
+    <x><noise type="gaussian"><mean>0</mean><stddev>${stddev}</stddev></noise></x>
+    <y><noise type="gaussian"><mean>0</mean><stddev>${stddev}</stddev></noise></y>
+    <z><noise type="gaussian"><mean>0</mean><stddev>${stddev}</stddev></noise></z>
+  </xacro:macro>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <gz_frame_id>${fpre}imu_link</gz_frame_id>
+      <topic>${gz_ns}/imu</topic>
+      <always_on>true</always_on>
+      <update_rate>${sensor_cfg['imu']['rate']}</update_rate>
+      <imu>
+        <angular_velocity>
+          <xacro:imu_noise stddev="${sensor_cfg['imu']['gyro_noise']}"/>
+        </angular_velocity>
+        <linear_acceleration>
+          <xacro:imu_noise stddev="${sensor_cfg['imu']['accel_noise']}"/>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- Safety edge contact signal: SIMULATION DATA, NOT a safety function.
+       The collision names are those Gazebo generates when it merges
+       safety_bumper_link into base_footprint. The trailing numbers change if
+       collision shapes before them change: validate_sensors.py (b0) checks. -->
+  <xacro:property name="bumper_first_index" value="51"/>
+  <xacro:macro name="bumper_collision" params="i last">
+    <collision>base_footprint_fixed_joint_lump__bumper_segment_${i}_collision_${bumper_first_index + i}</collision>
+    <xacro:if value="${i &lt; last}">
+      <xacro:bumper_collision i="${i + 1}" last="${last}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <gazebo reference="safety_bumper_link">
+    <sensor name="bumper" type="contact">
+      <always_on>true</always_on>
+      <update_rate>${sensor_cfg['bumper']['rate']}</update_rate>
+      <contact>
+        <xacro:bumper_collision i="0" last="9"/>
+        <topic>${gz_ns}/bumper</topic>
+      </contact>
+    </sensor>
+  </gazebo>
+
+</robot>

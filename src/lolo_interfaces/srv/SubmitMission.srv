@@ -1,0 +1,6 @@
+# Queue a mission: an ordered list of tasks (docs/12_TASK_MANAGER.md).
+TaskSpec[] tasks
+---
+bool accepted
+string mission_id
+string message

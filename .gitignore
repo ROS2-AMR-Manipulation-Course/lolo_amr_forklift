@@ -1,0 +1,34 @@
+# colcon output
+/build/
+/install/
+/log/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor, temporary and local tuning files
+.vscode/
+*.swp
+*~
+/tmp/
+/tuning_*.yaml
+
+# CAD sources and drawings: not installed, not used at run time
+/src/lolo_description/meshes/dae/
+/src/lolo_description/meshes/drawing/
+
+# CAD STL: only the body is used (see-through chassis option)
+/src/lolo_description/meshes/stl/*.stl
+!/src/lolo_description/meshes/stl/Body_*.stl
+
+# Original recordings: the edited copies in docs/videos/edited/ are uploaded
+/docs/videos/*.mp4
+
+# Route graph copy that no file uses
+/src/lolo_navigation/config/route/warehouse_v2_edit.geojson
+
+# Robot photos that no document links (L1 and L14 are kept)
+/docs/images/robot_real/L[2-9].png
+/docs/images/robot_real/L1[0-3].png

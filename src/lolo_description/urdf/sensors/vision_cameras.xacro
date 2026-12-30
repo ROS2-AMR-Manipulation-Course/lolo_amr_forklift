@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+  3D camera. camera_<name>_link: X forward, Y left, Z up.
+  camera_<name>_optical_frame: Z forward, X right, Y down (REP 103).
+  A second camera is not instantiated: its identity is UNKNOWN.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="depth_camera" params="name parent xyz rpy">
+    <link name="camera_${name}_link"/>
+    <joint name="camera_${name}_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="camera_${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="camera_${name}_optical_frame"/>
+    <joint name="camera_${name}_optical_joint" type="fixed">
+      <parent link="camera_${name}_link"/>
+      <child link="camera_${name}_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi / 2} 0 ${-pi / 2}"/>
+    </joint>
+    <xacro:sensor_marker name="camera_${name}" parent="camera_${name}_link" material="marker_magenta"/>
+  </xacro:macro>
+
+</robot>

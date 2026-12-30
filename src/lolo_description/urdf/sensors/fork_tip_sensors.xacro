@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!--
+  Fork-tip protection laser. NOT INSTANTIATED: none seen in the CAD.
+  There are no separate fork links: use parent="fork_carriage_link", which
+  carries both tines. Call with name="left" or "right". Future output: Range.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="fork_tip_laser" params="name parent xyz rpy">
+    <xacro:mounted_sensor name="fork_tip_laser_${name}" parent="${parent}" xyz="${xyz}" rpy="${rpy}"
+      material="marker_cyan"/>
+  </xacro:macro>
+
+</robot>
